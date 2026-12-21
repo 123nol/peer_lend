@@ -11,5 +11,5 @@ abstract class Preferences with _$Preferences {
 
 abstract interface class PreferencesRepository {
   Preferences get(String userId);
-  void save(String userId, Preferences preferences);
+  Future<void> save(String userId, Preferences preferences);
 }
