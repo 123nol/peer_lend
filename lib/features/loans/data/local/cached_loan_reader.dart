@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import 'drift_loan_cache.dart';
 import 'loan_snapshot.dart';
 

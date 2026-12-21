@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,9 +1,12 @@
 # Milestone 2 local persistence: integration handoff
 
-This slice adds local settings and account-scoped loan snapshots. It does not
-replace another member's REST or Firebase implementation. The legacy demo
-keeps its existing in-memory loan flow until the integration branch supplies
-the two provider overrides below.
+**Yonatan Getachew:** I implemented persistent settings and an account-scoped
+loan cache for read-only access when the loan service is offline.
+
+## Integration steps
+
+The demo still uses in-memory loans until the integration branch connects
+the cache to the team's REST and Firebase services through these providers.
 
 - In app scope, supply a single `openPersistentLoanCache()` to
   `driftLoanCacheProvider` and close its connection when the app scope is

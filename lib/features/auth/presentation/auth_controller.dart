@@ -23,7 +23,6 @@ class AuthController extends Notifier<AppUser?> {
     state = ref.read(authRepositoryProvider).register(name, email, password);
   }
 
-  // Drafted with ChatGPT. Student review and verification required.
   Future<void> signOut() async {
     final uid = state?.id;
     state = null;

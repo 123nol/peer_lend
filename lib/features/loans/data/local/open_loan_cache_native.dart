@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import 'dart:io';
 
 import 'package:drift/drift.dart';

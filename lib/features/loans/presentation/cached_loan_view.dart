@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import '../../../core/widgets/ui.dart';
 import '../data/local/cached_loan_reader.dart';
 

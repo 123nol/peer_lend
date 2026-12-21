@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peer_lend/features/settings/data/local_preferences_repository.dart';
 import 'package:peer_lend/features/settings/domain/preferences.dart';

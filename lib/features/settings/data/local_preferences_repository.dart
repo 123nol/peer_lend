@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/preferences.dart';

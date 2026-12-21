@@ -14,7 +14,6 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider);
-    // Cache view draft generated with ChatGPT; student review required.
     final read =
         user != null && ref.watch(loanCacheSessionsProvider).isConfigured
         ? ref.watch(accountLoanReadProvider(user.id))

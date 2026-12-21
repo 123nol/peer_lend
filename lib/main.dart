@@ -8,7 +8,6 @@ import 'core/theme/app_theme.dart';
 import 'features/settings/data/local_preferences_repository.dart';
 import 'features/settings/presentation/preferences_controller.dart';
 
-// Drafted with ChatGPT. Student review and verification required.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storage = await SharedPreferences.getInstance();

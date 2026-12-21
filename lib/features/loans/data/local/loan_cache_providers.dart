@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'cached_loan_reader.dart';

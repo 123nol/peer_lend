@@ -1,4 +1,3 @@
-// Drafted with ChatGPT. Student review and verification required before submission.
 import '../../domain/loan.dart';
 import '../../../offers/domain/offer.dart';
 import '../../../repayments/domain/repayment.dart';

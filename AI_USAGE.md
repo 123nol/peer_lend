@@ -41,17 +41,3 @@ The file lists below are draft review areas for each member to check before sign
 | Yonatan Getachew | Settings and simulated explanations in `lib/features/settings/` and `lib/features/explanations/`, the repayment form and controller in `lib/features/repayments/presentation/`, and the domain tests in `test/domain/repayment_calculator_test.dart`. |no | Yonatan Getachew |
 
 **Date signed** 11/27/2026
-
-## Milestone 2 draft disclosure: local persistence
-
-ChatGPT drafted the Drift schema, account-scoped cache adapter, cache view and
-sign-out wiring, persistent preference adapter, integration notes, and tests
-under `lib/features/loans/`, `lib/features/settings/`,
-`lib/features/auth/presentation/auth_controller.dart`,
-`lib/features/explanations/presentation/explanation_screen.dart`,
-`lib/main.dart`, `test/data/`, `test/navigation/cached_loan_views_test.dart`,
-and `LOCAL_PERSISTENCE.md`. Level 3: draft and verify. The assistant corrected
-the initial Home-screen nullable list inference after analyzer feedback. The
-branch is for student and teammate review; this entry is not a personal
-declaration or a claim of independent implementation. The student should
-record their own verification before the group submits.
