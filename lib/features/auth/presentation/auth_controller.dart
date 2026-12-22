@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/in_memory_auth_repository.dart';
@@ -7,20 +9,86 @@ import '../domain/auth_repository.dart';
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => InMemoryAuthRepository(),
 );
+
+final usesPersistentAuthProvider = Provider<bool>(
+  (ref) => ref.watch(authRepositoryProvider) is PersistentAuthRepository,
+);
+
+final persistentSessionProvider = StreamProvider<AppUser?>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return repository is PersistentAuthRepository
+      ? repository.watchSession()
+      : Stream<AppUser?>.value(null);
+});
+
+typedef ClearAccountCache = Future<void> Function(String uid);
+
+/// The integration entry point can override this with account-scoped cleanup.
+final clearAccountCacheProvider = Provider<ClearAccountCache?>((ref) => null);
+
+final authIdTokenProvider = Provider<Future<String?> Function()>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return repository is PersistentAuthRepository
+      ? repository.idToken
+      : () async => null;
+});
+
 final authProvider = NotifierProvider<AuthController, AppUser?>(
   AuthController.new,
 );
 
 class AuthController extends Notifier<AppUser?> {
   @override
-  AppUser? build() => null;
-  void signIn(String email, String password) {
-    state = ref.read(authRepositoryProvider).signIn(email, password);
+  AppUser? build() {
+    if (!ref.watch(usesPersistentAuthProvider)) return null;
+    final session = ref.watch(persistentSessionProvider);
+    return session.hasError ? null : session.value;
   }
 
-  void register(String name, String email, String password) {
-    state = ref.read(authRepositoryProvider).register(name, email, password);
+  FutureOr<void> signIn(String email, String password) =>
+      _authenticate((repository) => repository.signIn(email, password));
+
+  FutureOr<void> register(String name, String email, String password) =>
+      _authenticate((repository) => repository.register(name, email, password));
+
+  FutureOr<void> _authenticate(
+    FutureOr<AppUser> Function(AuthRepository) action,
+  ) {
+    final repository = ref.read(authRepositoryProvider);
+    final result = action(repository);
+    if (repository is PersistentAuthRepository) {
+      // The SDK stream is the authority for both sign-in and session restore.
+      return Future<AppUser>.value(result).then<void>((_) {});
+    }
+    if (result is Future<AppUser>) {
+      return result.then<void>((user) {
+        if (ref.mounted) state = user;
+      });
+    }
+    state = result;
   }
 
-  void signOut() => state = null;
+  FutureOr<void> signOut() {
+    final repository = ref.read(authRepositoryProvider);
+    final user = state;
+    final cleanup = ref.read(clearAccountCacheProvider);
+    if (repository is PersistentAuthRepository) {
+      return _signOutPersistent(repository, user, cleanup);
+    }
+    if (user != null && cleanup != null) {
+      return cleanup(user.id).then<void>((_) {
+        if (ref.mounted && state?.id == user.id) state = null;
+      });
+    }
+    state = null;
+  }
+
+  Future<void> _signOutPersistent(
+    PersistentAuthRepository repository,
+    AppUser? user,
+    ClearAccountCache? cleanup,
+  ) async {
+    if (user != null && cleanup != null) await cleanup(user.id);
+    await repository.signOut();
+  }
 }

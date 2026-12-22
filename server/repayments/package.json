@@ -1,0 +1,15 @@
+{
+  "name": "peer-lend-repayment-service",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.6.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
