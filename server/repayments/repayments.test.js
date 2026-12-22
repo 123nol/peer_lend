@@ -4,7 +4,7 @@ const {once} = require('node:events');
 
 const {createActorVerifier} = require('./auth');
 const {createRepaymentCommands} = require('./commands');
-const {createRepaymentServer} = require('./index');
+const {createServer} = require('../index');
 
 function memoryFirestore(seed) {
   const records = new Map(Object.entries(seed));
@@ -164,7 +164,7 @@ test('token verifier requests a revocation check and distinguishes outages', asy
 
 test('HTTP passes a verified actor instead of trusting the submitted identity', async t => {
   const {db} = setup();
-  const server = createRepaymentServer({
+  const server = createServer({
     db, now, appOrigins: ['http://localhost:8082'],
     auth: {async verifyIdToken(token, checkRevoked) {
       assert.equal(checkRevoked, true);

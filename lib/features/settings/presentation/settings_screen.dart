@@ -97,7 +97,7 @@ class SettingsScreen extends ConsumerWidget {
         if (persistent)
           const Panel(
             child: Text(
-              'This classroom build uses Firebase Auth for account access. Lending data is still simulated until the data repositories are connected.',
+              'This classroom build uses Firebase Auth for account access and Firestore for lending records. Loan history is cached on this device. Signing out clears your loan cache. No money moves and no photo is stored.',
             ),
           )
         else

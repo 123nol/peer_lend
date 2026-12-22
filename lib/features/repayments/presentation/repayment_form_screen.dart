@@ -1,8 +1,7 @@
-import 'dart:math';
-
+import '../../../core/providers/lending_providers.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../../loans/presentation/loan_controller.dart';
 import '../domain/repayment_commands.dart';
 import 'repayment_commands_provider.dart';
 import 'repayment_controller.dart';
@@ -32,16 +31,14 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
         String
       >{};
 
-  String _newOperationId() {
-    final random = Random.secure();
-    return List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-  }
-
   Future<void> _save(String loanId) async {
-    if (_saving || !_form.currentState!.validate()) return;
+    final read = ref.read(visibleLoanBookProvider);
+    if (_saving ||
+        read.hasError ||
+        read.value?.isStale != false ||
+        !_form.currentState!.validate()) {
+      return;
+    }
     final current = ref.read(repaymentDraftProvider(loanId));
     final instalmentId = current.instalmentId;
     final amount = parseMinor(current.amount);
@@ -77,11 +74,12 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
           instalmentId: instalmentId,
           amountMinor: amount,
           paymentDate: submission.date,
-          operationId: _operationIds.putIfAbsent(submission, _newOperationId),
+          operationId: _operationIds.putIfAbsent(submission, newOperationId),
           note: submission.note,
         );
       }
       if (!mounted || ref.read(authProvider)?.id != userId) return;
+      ref.read(refreshLoansProvider)();
       notify(context, 'Repayment recorded. Awaiting confirmation.');
       context.go('/loans/$loanId');
     } on RepaymentCommandFailure catch (error) {
@@ -102,16 +100,40 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final loan = ref
-        .watch(myLoansProvider)
-        .where((l) => l.id == widget.loanId)
-        .firstOrNull;
-    if (loan == null) return const MissingRecord();
+    final read = ref.watch(visibleLoanBookProvider);
+    final back = '/loans/${widget.loanId}';
+    if (read.hasError || !read.hasValue) {
+      return PageBody(
+        title: 'Record a repayment.',
+        subtitle: '',
+        back: back,
+        children: [
+          readStatus(read, ref.read(refreshLoansProvider), 'the loan'),
+        ],
+      );
+    }
+    final loaded = read.requireValue;
+    final snapshot = loaded.find(widget.loanId);
+    if (snapshot == null) return const MissingRecord();
+    if (loaded.isStale) {
+      return PageBody(
+        title: 'Record a repayment.',
+        subtitle: '',
+        back: back,
+        children: const [
+          EmptyMessage(
+            title: 'Connection required',
+            message: 'Reconnect to record a repayment.',
+          ),
+        ],
+      );
+    }
+    final loan = snapshot.loan;
     final provider = repaymentDraftProvider(widget.loanId);
     final draft = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final usingService = ref.watch(repaymentCommandsProvider) != null;
-    final repayments = ref.watch(repaymentsProvider);
+    final repayments = snapshot.repayments;
     final available = loan.instalments
         .where(
           (i) =>

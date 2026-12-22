@@ -1,22 +1,27 @@
+import '../../../core/providers/lending_providers.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../../loans/presentation/loan_controller.dart';
 import '../../offers/domain/repayment_calculator.dart';
 import '../domain/loan_request.dart';
-import 'request_controller.dart';
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final requests = ref.watch(myRequestsProvider);
+    final read = ref.watch(visibleRequestsProvider);
+    final requests = read.value ?? [];
+    final pending = ref.watch(pendingLendingActionsProvider);
+    final loanBook = ref.watch(visibleLoanBookProvider);
     final user = ref.watch(authProvider);
     return PageBody(
       title: 'A shared decision.',
       subtitle: 'Request → lender approval → borrower confirmation.',
       children: [
         DataState(
-          child: requests.isEmpty
+          child: read.hasError || !read.hasValue
+              ? readStatus(read, ref.read(retryRequestsProvider), 'requests')
+              : requests.isEmpty
               ? EmptyMessage(
                   title: 'No requests yet',
                   message: 'Requests you send or receive will appear here.',
@@ -77,22 +82,25 @@ class RequestsScreen extends ConsumerWidget {
                                   runSpacing: 8,
                                   children: [
                                     FilledButton(
-                                      onPressed: () => perform(
-                                        context,
-                                        () => ref
-                                            .read(requestsProvider.notifier)
-                                            .decide(request.id, approve: true),
-                                        success: 'Approved. Waiting for borrower confirmation.',
-                                      ),
+                                      onPressed: pending.contains(request.id)
+                                          ? null
+                                          : () => _decide(
+                                              context,
+                                              ref,
+                                              request,
+                                              approve: true,
+                                            ),
                                       child: const Text('Approve'),
                                     ),
                                     OutlinedButton(
-                                      onPressed: () => perform(
-                                        context,
-                                        () => ref
-                                            .read(requestsProvider.notifier)
-                                            .decide(request.id, approve: false),
-                                      ),
+                                      onPressed: pending.contains(request.id)
+                                          ? null
+                                          : () => _decide(
+                                              context,
+                                              ref,
+                                              request,
+                                              approve: false,
+                                            ),
                                       child: const Text('Decline'),
                                     ),
                                   ],
@@ -101,12 +109,28 @@ class RequestsScreen extends ConsumerWidget {
                                       RequestStatus.approved &&
                                   request.borrowerId == user?.id)
                                 FilledButton(
-                                  onPressed: () => perform(context, () {
-                                    final loanId = ref
-                                        .read(requestsProvider.notifier)
-                                        .confirm(request.id);
-                                    context.go('/loans/$loanId');
-                                  }),
+                                  onPressed: pending.contains(request.id)
+                                      ? null
+                                      : () => runLendingAction(
+                                          context,
+                                          () => ref
+                                              .read(
+                                                pendingLendingActionsProvider
+                                                    .notifier,
+                                              )
+                                              .run(
+                                                request.id,
+                                                () => ref
+                                                    .read(
+                                                      lendingCommandsProvider,
+                                                    )
+                                                    .confirm(request.id),
+                                              ),
+                                          (id) {
+                                            ref.read(refreshLoansProvider)();
+                                            context.go('/loans/$id');
+                                          },
+                                        ),
                                   child: const Text(
                                     'Confirm terms & create loan',
                                   ),
@@ -114,15 +138,27 @@ class RequestsScreen extends ConsumerWidget {
                               else if (request.status ==
                                   RequestStatus.confirmed)
                                 OutlinedButton(
-                                  onPressed: () {
-                                    final loan = ref
-                                        .read(loansProvider)
-                                        .where((l) => l.requestId == request.id)
-                                        .firstOrNull;
-                                    if (loan != null) {
-                                      context.push('/loans/${loan.id}');
-                                    }
-                                  },
+                                  onPressed:
+                                      loanBook.value?.snapshot.loans.any(
+                                            (item) =>
+                                                item.loan.requestId ==
+                                                request.id,
+                                          ) !=
+                                          true
+                                      ? null
+                                      : () {
+                                          final loan = loanBook
+                                              .requireValue
+                                              .snapshot
+                                              .loans
+                                              .firstWhere(
+                                                (item) =>
+                                                    item.loan.requestId ==
+                                                    request.id,
+                                              )
+                                              .loan;
+                                          context.push('/loans/${loan.id}');
+                                        },
                                   child: const Text('View confirmed loan'),
                                 )
                               else
@@ -141,4 +177,28 @@ class RequestsScreen extends ConsumerWidget {
       ],
     );
   }
+
+  Future<void> _decide(
+    BuildContext context,
+    WidgetRef ref,
+    LoanRequest request, {
+    required bool approve,
+  }) => runLendingAction(
+    context,
+    () => ref.read(pendingLendingActionsProvider.notifier).run(
+      request.id,
+      () async {
+        await ref
+            .read(lendingCommandsProvider)
+            .decide(request.id, approve: approve);
+        return true;
+      },
+    ),
+    (_) => notify(
+      context,
+      approve
+          ? 'Approved. Waiting for borrower confirmation.'
+          : 'Request declined.',
+    ),
+  );
 }

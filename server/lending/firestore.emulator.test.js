@@ -2,37 +2,95 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {initializeTestEnvironment, assertSucceeds, assertFails} = require('@firebase/rules-unit-testing');
-const {collection, doc, getDoc, getDocs, query, setDoc, where} = require('firebase/firestore');
+const {randomUUID} = require('node:crypto');
 const {initializeApp, deleteApp} = require('firebase-admin/app');
 const {getFirestore} = require('firebase-admin/firestore');
+const {getAuth} = require('firebase-admin/auth');
 const {createRequestCommands} = require('./requests.js');
 
 test('Firestore lending rules and transactions', async t => {
-  assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Use a Firestore emulator for this suite');
+  const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  assert.ok(authHost && process.env.FIRESTORE_EMULATOR_HOST, 'Use both emulators for this suite');
   const projectId = process.env.GCLOUD_PROJECT || 'demo-peer-lend';
   assert.match(projectId, /^demo-/);
   const rules = fs.readFileSync(path.resolve(__dirname, '../../firestore.rules'), 'utf8');
-  const env = await initializeTestEnvironment({projectId, firestore: {rules}});
+  const endpoint = new URL('http://' + process.env.FIRESTORE_EMULATOR_HOST);
+  const result = await fetch(new URL(`/emulator/v1/projects/${projectId}:securityRules`, endpoint), {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({rules: {files: [{content: rules}]}}),
+  });
+  assert.equal(result.status, 200, await result.text());
   const app = initializeApp({projectId});
+  const auth = getAuth(app);
+  const users = [];
   t.after(async () => {
-    await env.cleanup();
+    await Promise.allSettled(users.map(user => auth.deleteUser(user.uid)));
     await deleteApp(app);
   });
-  await env.clearFirestore();
+
+  async function actor() {
+    const response = await fetch(
+      `http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-api-key`,
+      {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({email: `${randomUUID()}@example.test`,
+          password: 'classroom-password', returnSecureToken: true})},
+    );
+    assert.equal(response.status, 200);
+    const account = await response.json();
+    const user = {uid: account.localId, token: account.idToken};
+    users.push(user);
+    return user;
+  }
+
+  const documents = `/v1/projects/${projectId}/databases/(default)/documents`;
+  async function clientRead(account, path, {method = 'GET', body, status = 200} = {}) {
+    const headers = account ? {Authorization: `Bearer ${account.token}`} : {};
+    if (body) headers['Content-Type'] = 'application/json';
+    const response = await fetch(new URL(documents + path, endpoint), {
+      method, headers, body: body ? JSON.stringify(body) : undefined,
+    });
+    const result = await response.json();
+    assert.equal(response.status, status, JSON.stringify(result));
+    if (status === 403) assert.equal(result.error.status, 'PERMISSION_DENIED');
+    return result;
+  }
+
+  const filter = (fieldPath, op, stringValue) => ({
+    fieldFilter: {field: {fieldPath}, op, value: {stringValue}},
+  });
+  async function query(account, collectionId, where, status = 200) {
+    const result = await clientRead(account, ':runQuery', {
+      method: 'POST', status, body: {structuredQuery: {
+        from: [{collectionId}], ...(where ? {where} : {}),
+      }},
+    });
+    return status === 200
+      ? result.flatMap(item => item.document ? [item.document.name.split('/').at(-1)] : [])
+      : [];
+  }
+
+  const [lender, borrowerA, borrowerB, unrelated] = await Promise.all(
+    Array.from({length: 4}, actor),
+  );
+  const borrowers = [borrowerA, borrowerB];
+  const suffix = randomUUID();
   const admin = getFirestore(app);
-  const lender = {uid: 'lender'};
-  const borrowers = [{uid: 'borrower-a'}, {uid: 'borrower-b'}];
-  await admin.doc('offers/offer-1').set({
+  const offerId = `offer-1-${suffix}`;
+  const availableId = `offer-2-${suffix}`;
+  const paymentId = `payment-${suffix}`;
+  await admin.doc(`offers/${offerId}`).set({
     lenderId: lender.uid, version: 1, status: 'available',
     terms: {principalMinor: 100000, annualRateBps: 1200, termMonths: 3, currency: 'ETB'},
   });
-  await admin.doc('offers/offer-2').set({lenderId: lender.uid, status: 'available'});
+  await admin.doc(`offers/${availableId}`).set({
+    lenderId: lender.uid, lenderName: 'Rules fixture', version: 1, status: 'available',
+    terms: {principalMinor: 100000, annualRateBps: 1200, termMonths: 3, currency: 'ETB'},
+  });
   const commands = createRequestCommands({
     db: admin, calculateRepayment: () => ({installmentsMinor: [34333, 34333, 34334]}),
   });
   const submitted = await Promise.all(borrowers.map(actor => commands.submitRequest(actor, {
-    offerId: 'offer-1', expectedOfferVersion: 1, operationId: 'send-1',
+    offerId, expectedOfferVersion: 1, operationId: 'send-1',
   })));
   const decisions = await Promise.allSettled(submitted.map(({requestId}) =>
     commands.decideRequest(lender, requestId, {approve: true})));
@@ -48,30 +106,33 @@ test('Firestore lending rules and transactions', async t => {
     commands.confirmRequest(borrowers[winner], requestId),
   ]);
   assert.deepEqual(confirmations, [{loanId: requestId}, {loanId: requestId}]);
-  assert.equal((await admin.collection('loans').get()).size, 1);
-  await admin.doc('repayments/payment-1').set({loanId: requestId, amountMinor: 100});
+  assert.equal((await admin.collection('loans').where('requestId', '==', requestId).get()).size, 1);
+  await admin.doc(`repayments/${paymentId}`).set({loanId: requestId, amountMinor: 100});
 
-  const participant = env.authenticatedContext(borrowers[winner].uid).firestore();
-  const lenderClient = env.authenticatedContext(lender.uid).firestore();
-  const unrelated = env.authenticatedContext('unrelated').firestore();
-  const signedOut = env.unauthenticatedContext().firestore();
-  await assertSucceeds(getDoc(doc(participant, 'loans', requestId)));
-  await assertSucceeds(getDoc(doc(lenderClient, 'loans', requestId)));
-  const ownOffers = await assertSucceeds(getDocs(query(collection(lenderClient, 'offers'),
-    where('lenderId', '==', lender.uid))));
-  assert.equal(ownOffers.size, 2);
-  const availableOffers = await assertSucceeds(getDocs(query(collection(unrelated, 'offers'),
-    where('status', '==', 'available'))));
-  assert.deepEqual(availableOffers.docs.map(offer => offer.id), ['offer-2']);
-  await assertSucceeds(getDocs(query(collection(participant, 'requests'),
-    where('participantIds', 'array-contains', borrowers[winner].uid))));
-  await assertSucceeds(getDocs(query(collection(participant, 'repayments'),
-    where('loanId', '==', requestId))));
-  await assertFails(getDocs(collection(participant, 'loans')));
-  await assertFails(getDoc(doc(unrelated, 'offers', 'offer-1')));
-  await assertFails(getDoc(doc(unrelated, 'requests', requestId)));
-  await assertFails(getDoc(doc(unrelated, 'repayments', 'payment-1')));
-  await assertFails(getDoc(doc(signedOut, 'loans', requestId)));
-  await assertFails(getDocs(collection(participant, 'requestReceipts')));
-  await assertFails(setDoc(doc(participant, 'loans', requestId), {status: 'changed'}, {merge: true}));
+  const participant = borrowers[winner];
+  await clientRead(participant, `/loans/${requestId}`);
+  await clientRead(lender, `/loans/${requestId}`);
+  const owner = filter('lenderId', 'EQUAL', lender.uid);
+  const available = filter('status', 'EQUAL', 'available');
+  assert.equal((await query(lender, 'offers', owner)).length, 2);
+  const feed = await query(lender, 'offers', {
+    compositeFilter: {op: 'OR', filters: [owner, available]},
+  });
+  assert.ok(feed.includes(offerId));
+  const publicOffers = await query(unrelated, 'offers', available);
+  assert.ok(publicOffers.includes(availableId));
+  assert.ok(!publicOffers.includes(offerId));
+  assert.deepEqual(await query(participant, 'requests',
+    filter('participantIds', 'ARRAY_CONTAINS', participant.uid)), [requestId]);
+  assert.deepEqual(await query(participant, 'repayments', filter('loanId', 'EQUAL', requestId)),
+    [paymentId]);
+  await query(participant, 'loans', null, 403);
+  await clientRead(unrelated, `/offers/${offerId}`, {status: 403});
+  await clientRead(unrelated, `/requests/${requestId}`, {status: 403});
+  await clientRead(unrelated, `/repayments/${paymentId}`, {status: 403});
+  await clientRead(null, `/loans/${requestId}`, {status: 403});
+  await query(participant, 'requestReceipts', null, 403);
+  await clientRead(participant, `/loans/${requestId}?updateMask.fieldPaths=status`, {
+    method: 'PATCH', body: {fields: {status: {stringValue: 'changed'}}}, status: 403,
+  });
 });

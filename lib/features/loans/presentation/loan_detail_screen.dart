@@ -1,3 +1,4 @@
+import '../../../core/providers/lending_providers.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../offers/presentation/offer_widgets.dart';
@@ -5,9 +6,7 @@ import '../../repayments/domain/repayment.dart';
 import '../../repayments/domain/repayment_commands.dart';
 import '../../repayments/presentation/repayment_commands_provider.dart';
 import '../../repayments/presentation/repayment_controller.dart';
-import 'loan_controller.dart';
 import 'cached_loan_view.dart';
-import '../data/local/loan_cache_providers.dart';
 
 class LoanDetailScreen extends ConsumerStatefulWidget {
   const LoanDetailScreen({super.key, required this.loanId});
@@ -22,7 +21,12 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   final _confirming = <String>{};
 
   Future<void> _confirm(Repayment repayment) async {
-    if (_confirming.contains(repayment.id)) return;
+    final read = ref.read(visibleLoanBookProvider);
+    if (_confirming.contains(repayment.id) ||
+        read.hasError ||
+        read.value?.isStale != false) {
+      return;
+    }
     final userId = ref.read(authProvider)?.id;
     setState(() => _confirming.add(repayment.id));
     try {
@@ -36,6 +40,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
         );
       }
       if (mounted && ref.read(authProvider)?.id == userId) {
+        ref.read(refreshLoansProvider)();
         notify(context, 'Repayment confirmed.');
       }
     } on RepaymentCommandFailure catch (error) {
@@ -50,28 +55,21 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider);
-    final read =
-        user != null && ref.watch(loanCacheSessionsProvider).isConfigured
-        ? ref.watch(accountLoanReadProvider(user.id))
-        : null;
-    if (read != null && (read.hasError || !read.hasValue)) {
+    final read = ref.watch(visibleLoanBookProvider);
+    if (read.hasError || !read.hasValue) {
       return cachedLoanStatus(
         title: 'Every step, in view.',
         back: '/home',
         read: read,
-        retry: () => ref.invalidate(accountLoanReadProvider(user!.id)),
+        retry: ref.read(refreshLoansProvider),
       );
     }
-    final loaded = read?.value;
-    final snapshot = loaded?.find(loanId);
-    final loan = loaded != null
-        ? snapshot?.loan
-        : ref.watch(myLoansProvider).where((l) => l.id == loanId).firstOrNull;
-    if (loan == null) return const MissingRecord();
-    final isStale = loaded?.isStale ?? false;
-    final repayments =
-        snapshot?.repayments ??
-        ref.watch(repaymentsProvider).where((r) => r.loanId == loanId).toList();
+    final loaded = read.requireValue;
+    final snapshot = loaded.find(loanId);
+    if (snapshot == null) return const MissingRecord();
+    final loan = snapshot.loan;
+    final isStale = loaded.isStale;
+    final repayments = snapshot.repayments;
     final balance = loanBalance(loan, repayments);
     final today = DateTime.now();
     return PageBody(
@@ -79,7 +77,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
       subtitle: 'Loan $loanId · ${balance == 0 ? 'Completed' : 'Active'}',
       back: '/home',
       children: [
-        if (isStale) CachedLoanNotice(loaded!.snapshot.refreshedAt),
+        if (isStale) CachedLoanNotice(loaded.snapshot.refreshedAt),
         DataState(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

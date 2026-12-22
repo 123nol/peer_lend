@@ -1,3 +1,5 @@
+import '../../../core/providers/lending_providers.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/offer.dart';
@@ -10,8 +12,8 @@ class OfferListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final interestFree = ref.watch(offerFilterProvider);
     final user = ref.watch(authProvider);
-    final offers = ref
-        .watch(offersProvider)
+    final read = ref.watch(visibleOffersProvider);
+    final offers = (read.value ?? [])
         .where(
           (o) =>
               (o.status == OfferStatus.available || o.lenderId == user?.id) &&
@@ -44,7 +46,9 @@ class OfferListScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 24),
         DataState(
-          child: offers.isEmpty
+          child: read.hasError || !read.hasValue
+              ? readStatus(read, ref.read(retryOffersProvider), 'offers')
+              : offers.isEmpty
               ? const EmptyMessage(
                   title: 'No matching offers',
                   message: 'Try another filter or create an offer.',

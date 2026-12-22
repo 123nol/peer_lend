@@ -1,13 +1,16 @@
 {
-  "name": "server",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "peer-lend-service",
+  "private": true,
+  "type": "commonjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "test": "node --test repayment.test.js offers/commands.test.js lending/requests.test.js repayments/repayments.test.js",
+    "test:emulators": "node --test --test-concurrency=1 lending/firestore.emulator.test.js repayments/firestore.emulator.test.js integration.emulator.test.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  "dependencies": {
+    "firebase-admin": "^13.6.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }
