@@ -119,3 +119,9 @@ Got dependencies!
 Try `flutter pub outdated` for more information.
 00:07 +34: All tests passed!
 ```
+# Milestone 2 — Repayment preview (Yonas Ayele Tola)
+
+- Added the Node.js `POST /repayment-preview` endpoint and wired it into the Flutter offer form through a repository interface.
+- Checked Preview, Publish, and Edit manually in Chrome. A 1,000 ETB offer at 12% for 12 months showed a total of 1,120 ETB.
+- Node calculator tests passed (2 tests). Flutter tests passed with `flutter test --coverage`. The new `test/repayment_preview_test.dart` widget test passed.
+- Added local startup steps to `README.md`.

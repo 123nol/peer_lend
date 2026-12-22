@@ -2,6 +2,7 @@ import '../../../core/providers/demo_mode.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import 'preferences_controller.dart';
+import 'save_preferences.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -47,8 +48,7 @@ class SettingsScreen extends ConsumerWidget {
                   'Demo preference only. Device notifications are not scheduled yet.',
                 ),
                 value: preferences.reminders,
-                onChanged: (v) =>
-                    ref.read(preferencesProvider.notifier).update(reminders: v),
+                onChanged: (v) => savePreferences(context, ref, reminders: v),
               ),
               const Divider(),
               SwitchListTile(
@@ -58,8 +58,7 @@ class SettingsScreen extends ConsumerWidget {
                   'Allow the local explanation preview for fictional terms.',
                 ),
                 value: preferences.aiConsent,
-                onChanged: (v) =>
-                    ref.read(preferencesProvider.notifier).update(aiConsent: v),
+                onChanged: (v) => savePreferences(context, ref, aiConsent: v),
               ),
             ],
           ),
@@ -104,7 +103,7 @@ class SettingsScreen extends ConsumerWidget {
         else
           const Panel(
             child: Text(
-              'All accounts, offers and repayments in this milestone are held in memory. No money moves, no network service is used, and no receipt photo is saved. Restarting the app resets all changes. Signing out hides your records; demo records remain in memory so the other participant can confirm them.',
+              'Reminder and example-explanation preferences are saved on this device for each account. Demo records are held in memory. No money moves and no receipt photo is saved.',
             ),
           ),
         const SizedBox(height: 24),

@@ -6,6 +6,8 @@ import '../../repayments/domain/repayment_commands.dart';
 import '../../repayments/presentation/repayment_commands_provider.dart';
 import '../../repayments/presentation/repayment_controller.dart';
 import 'loan_controller.dart';
+import 'cached_loan_view.dart';
+import '../data/local/loan_cache_providers.dart';
 
 class LoanDetailScreen extends ConsumerStatefulWidget {
   const LoanDetailScreen({super.key, required this.loanId});
@@ -47,16 +49,29 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final loan = ref
-        .watch(myLoansProvider)
-        .where((l) => l.id == loanId)
-        .firstOrNull;
-    if (loan == null) return const MissingRecord();
     final user = ref.watch(authProvider);
-    final repayments = ref
-        .watch(repaymentsProvider)
-        .where((r) => r.loanId == loanId)
-        .toList();
+    final read =
+        user != null && ref.watch(loanCacheSessionsProvider).isConfigured
+        ? ref.watch(accountLoanReadProvider(user.id))
+        : null;
+    if (read != null && (read.hasError || !read.hasValue)) {
+      return cachedLoanStatus(
+        title: 'Every step, in view.',
+        back: '/home',
+        read: read,
+        retry: () => ref.invalidate(accountLoanReadProvider(user!.id)),
+      );
+    }
+    final loaded = read?.value;
+    final snapshot = loaded?.find(loanId);
+    final loan = loaded != null
+        ? snapshot?.loan
+        : ref.watch(myLoansProvider).where((l) => l.id == loanId).firstOrNull;
+    if (loan == null) return const MissingRecord();
+    final isStale = loaded?.isStale ?? false;
+    final repayments =
+        snapshot?.repayments ??
+        ref.watch(repaymentsProvider).where((r) => r.loanId == loanId).toList();
     final balance = loanBalance(loan, repayments);
     final today = DateTime.now();
     return PageBody(
@@ -64,6 +79,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
       subtitle: 'Loan $loanId · ${balance == 0 ? 'Completed' : 'Active'}',
       back: '/home',
       children: [
+        if (isStale) CachedLoanNotice(loaded!.snapshot.refreshedAt),
         DataState(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,7 +102,7 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                     const Text(
                       'Only confirmed repayments reduce this balance.',
                     ),
-                    if (balance > 0) ...[
+                    if (balance > 0 && !isStale) ...[
                       const SizedBox(height: 16),
                       FilledButton.icon(
                         onPressed: () =>
@@ -188,7 +204,8 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                               'Sample receipt attached · simulated image',
                             ),
                           ),
-                        if (repayment.status == ConfirmationStatus.pending) ...[
+                        if (!isStale &&
+                            repayment.status == ConfirmationStatus.pending) ...[
                           const SizedBox(height: 12),
                           if (user != null && repayment.recordedBy != user.id)
                             FilledButton(

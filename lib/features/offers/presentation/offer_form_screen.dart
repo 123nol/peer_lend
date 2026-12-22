@@ -2,6 +2,7 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/offer.dart';
 import 'offer_controller.dart';
+import 'repayment_preview_provider.dart';
 
 class OfferFormScreen extends ConsumerStatefulWidget {
   const OfferFormScreen({super.key, this.offerId});
@@ -15,6 +16,10 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
   final _amount = TextEditingController();
   final _rate = TextEditingController(text: '0');
   final _months = TextEditingController(text: '3');
+  bool _previewing = false;
+
+  (String, String, String) get _previewInput =>
+      (_amount.text, _rate.text, _months.text);
   @override
   void initState() {
     super.initState();
@@ -32,6 +37,34 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
     _rate.dispose();
     _months.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadPreview() async {
+    if (_previewing || _form.currentState?.validate() != true) return;
+    final input = _previewInput;
+    setState(() => _previewing = true);
+
+    try {
+      final preview = await ref
+          .read(repaymentPreviewRepositoryProvider)
+          .preview(
+            principalMinor: parseMinor(input.$1)!,
+            annualRateBps: parseMinor(input.$2)!,
+            months: int.parse(input.$3),
+          );
+      if (!mounted || _previewInput != input) return;
+      final total = (preview.totalMinor / 100).toStringAsFixed(2);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Total repayment: $total birr')));
+    } catch (_) {
+      if (!mounted || _previewInput != input) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load preview. Try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _previewing = false);
+    }
   }
 
   @override
@@ -106,6 +139,12 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
                   },
                 ),
                 const SizedBox(height: 28),
+                OutlinedButton(
+                  onPressed: _previewing ? null : _loadPreview,
+                  child: Text(
+                    _previewing ? 'Loading preview…' : 'Preview repayment',
+                  ),
+                ),
                 FilledButton(
                   onPressed: () {
                     if (!_form.currentState!.validate()) return;

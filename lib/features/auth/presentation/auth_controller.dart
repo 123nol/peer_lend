@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../loans/data/local/loan_cache_providers.dart';
 import '../data/in_memory_auth_repository.dart';
 import '../domain/app_user.dart';
 import '../domain/auth_repository.dart';
@@ -23,8 +24,10 @@ final persistentSessionProvider = StreamProvider<AppUser?>((ref) {
 
 typedef ClearAccountCache = Future<void> Function(String uid);
 
-/// The integration entry point can override this with account-scoped cleanup.
-final clearAccountCacheProvider = Provider<ClearAccountCache?>((ref) => null);
+/// Closes the account reader and clears its cached loans when signing out.
+final clearAccountCacheProvider = Provider<ClearAccountCache>(
+  (ref) => ref.watch(loanCacheSessionsProvider).close,
+);
 
 final authIdTokenProvider = Provider<Future<String?> Function()>((ref) {
   final repository = ref.watch(authRepositoryProvider);
@@ -75,20 +78,16 @@ class AuthController extends Notifier<AppUser?> {
     if (repository is PersistentAuthRepository) {
       return _signOutPersistent(repository, user, cleanup);
     }
-    if (user != null && cleanup != null) {
-      return cleanup(user.id).then<void>((_) {
-        if (ref.mounted && state?.id == user.id) state = null;
-      });
-    }
     state = null;
+    if (user != null) return cleanup(user.id);
   }
 
   Future<void> _signOutPersistent(
     PersistentAuthRepository repository,
     AppUser? user,
-    ClearAccountCache? cleanup,
+    ClearAccountCache cleanup,
   ) async {
-    if (user != null && cleanup != null) await cleanup(user.id);
+    if (user != null) await cleanup(user.id);
     await repository.signOut();
   }
 }
