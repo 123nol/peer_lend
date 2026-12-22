@@ -29,10 +29,10 @@ Nolawi added the offer-write follow-up in commit `25c3d3b` on PR #8. The PR rema
 
 | Criterion | Evidence | Group estimate |
 |---|---|---|
-| Local persistence across restarts | The Drift tests reopen a database and verify scoped deletion and read-only data after a transport failure. | 2/2 |
+| Local persistence across restarts | Chrome reopened the read-only loan at the same balance after a browser restart with Firestore unavailable, and sign-out cleared the saved copy. | 2/2 |
 | REST and Firebase interfaces and UI states | The combined service uses emulator-authenticated transactions, and the Flutter screens expose loading, retry, empty and cached states. | 2/2 |
 | Data-layer and flow tests | Flutter, Node, and emulator suites exercise the primary workflow and failure cases. | 2/2 |
-| Setup works on the TA machine | The README documents the emulator setup. The TA clean-machine run is pending. | Pending /1 |
+| Setup works on the TA machine | The documented setup is verified locally. The TA clean-machine run is pending. | Pending /1 |
 | Individual oral check | Scored by the TA after the individual checks. | TA /3 |
 
 ## One change before the final milestone
@@ -41,4 +41,21 @@ Add a repeatable Android acceptance run covering the same lending flow with Talk
 
 ## Verification evidence
 
-Record the final merged commit's `flutter pub get`, `flutter analyze --fatal-infos` and `flutter test --coverage` output here before tagging.
+Verified integration commit `607030c` in a new checkout using Flutter 3.47.7 and Dart 3.13.5. Run these checks again on the final merged `main` commit before tagging.
+
+```text
+$ flutter pub get
+Got dependencies!
+34 packages have newer versions incompatible with dependency constraints.
+
+$ flutter analyze --fatal-infos
+No issues found! (ran in 2.2s)
+
+$ flutter test --coverage --reporter expanded
+00:19 +54: All tests passed!
+1657 of 2071 lines covered (80.0%)
+```
+
+The Node suite passed 16 tests. The Auth and Firestore emulator suite passed three tests covering offer creation and revision checks, request decisions and loan creation, repayment confirmation, and participant access rules.
+
+Chrome displayed the live loan and confirmed balance. After a browser restart with Firestore blocked, the same profile and origin showed the dated Drift snapshot without repayment controls. After explicit sign-out and a new sign-in while Firestore was still unavailable, the saved copy could no longer be opened.
