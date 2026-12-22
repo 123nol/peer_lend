@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,9 @@ import 'package:peer_lend/features/offers/presentation/repayment_preview_provide
 import 'package:peer_lend/main.dart';
 
 class _FakePreviewRepository implements RepaymentPreviewRepository {
+  _FakePreviewRepository([this.response]);
+
+  final Future<RepaymentPreview>? response;
   (int, int, int)? lastRequest;
 
   @override
@@ -17,27 +22,31 @@ class _FakePreviewRepository implements RepaymentPreviewRepository {
     required int months,
   }) async {
     lastRequest = (principalMinor, annualRateBps, months);
-    return const RepaymentPreview(
-      totalMinor: 103000,
-      installmentsMinor: [34333, 34333, 34334],
-    );
+    return response ??
+        const RepaymentPreview(
+          totalMinor: 103000,
+          installmentsMinor: [34333, 34333, 34334],
+        );
   }
 }
 
 void main() {
-  testWidgets('Preview repayment sends the terms and shows the total',
-      (tester) async {
+  testWidgets('Preview repayment sends the terms and shows the total', (
+    tester,
+  ) async {
     final fake = _FakePreviewRepository();
-    final container = ProviderContainer(overrides: [
-      repaymentPreviewRepositoryProvider.overrideWithValue(fake),
-    ]);
+    final container = ProviderContainer(
+      overrides: [repaymentPreviewRepositoryProvider.overrideWithValue(fake)],
+    );
     addTearDown(container.dispose);
 
     container.read(authProvider.notifier).signIn('abel@demo.test', 'demo1234');
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: const PeerLendApp(),
-    ));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const PeerLendApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     container.read(routerProvider).go('/offers/new');
@@ -55,5 +64,46 @@ void main() {
 
     expect(fake.lastRequest, (100000, 1200, 3));
     expect(find.textContaining(RegExp(r'1,?030\.00')), findsOneWidget);
+  });
+
+  testWidgets('editing terms during preview discards the old response', (
+    tester,
+  ) async {
+    final reply = Completer<RepaymentPreview>();
+    final container = ProviderContainer(
+      overrides: [
+        repaymentPreviewRepositoryProvider.overrideWithValue(
+          _FakePreviewRepository(reply.future),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(authProvider.notifier).signIn('abel@demo.test', 'demo1234');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const PeerLendApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/offers/new');
+    await tester.pumpAndSettle();
+
+    final amount = find.byType(TextFormField).first;
+    await tester.enterText(amount, '1000');
+    final preview = find.text('Preview repayment');
+    await tester.ensureVisible(preview);
+    await tester.tap(preview);
+    await tester.pump();
+    expect(find.text('Loading preview…'), findsOneWidget);
+
+    await tester.enterText(amount, '2000');
+    reply.complete(
+      const RepaymentPreview(totalMinor: 100000, installmentsMinor: [100000]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Preview repayment'), findsOneWidget);
+    expect(find.textContaining('Total repayment:'), findsNothing);
   });
 }

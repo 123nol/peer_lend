@@ -1,6 +1,6 @@
 # Milestone 2 · PeerLend
 
-This record covers the integration candidate. The group still needs to complete peer reviews and repeat the submission checks on the merged commit.
+This record covers the integration candidate. The team has recorded the review comments received and will verify the final merged commit before tagging.
 
 ## Done
 
@@ -10,20 +10,20 @@ This record covers the integration candidate. The group still needs to complete 
 
 ## Pending
 
-- Group peer reviews and individual Milestone 2 AI declarations.
+- Individual Milestone 2 AI declarations and any outstanding peer review records.
 - Companion Android device checks, signed distribution, a production deployment, the individual oral checks, and verification on the final `main` commit.
 - Receipt photos, reminder delivery, and a live explanation service belong to the final milestone.
 
 ## Pull requests
 
-| Member | Authored | Review assignment | Submitted review |
+| Member | Authored | Review assignment | Review evidence |
 |---|---|---|---|
-| Nolawi Assefa | [#10 · Firestore lending](https://github.com/123nol/peer_lend/pull/10) | [#11](https://github.com/123nol/peer_lend/pull/11) | Pending |
+| Nolawi Assefa | [#10 · Firestore lending](https://github.com/123nol/peer_lend/pull/10) | [#11](https://github.com/123nol/peer_lend/pull/11) | [Comment on #8](https://github.com/123nol/peer_lend/pull/8#issuecomment-7893566193) |
 | Sitotaw Ashagre | [#11 · Firebase Auth and repayments](https://github.com/123nol/peer_lend/pull/11) | [#9](https://github.com/123nol/peer_lend/pull/9) | Pending |
 | Yonas Ayele | [#8 · REST preview and offers](https://github.com/123nol/peer_lend/pull/8) | [#10](https://github.com/123nol/peer_lend/pull/10) | Pending |
-| Yonatan Getachew | [#9 · Local persistence](https://github.com/123nol/peer_lend/pull/9) | [#8](https://github.com/123nol/peer_lend/pull/8) | Pending |
+| Yonatan Getachew | [#9 · Local persistence](https://github.com/123nol/peer_lend/pull/9) | [#8](https://github.com/123nol/peer_lend/pull/8) | [Comment on #8](https://github.com/123nol/peer_lend/pull/8#issuecomment-7887280123) |
 
-Nolawi added the offer-write follow-up in commit `25c3d3b` on PR #8. The PR remains attributed to Yonas as its author.
+Nolawi added the offer-write follow-up in commit `25c3d3b` and guarded against stale preview results in `9bc0d21` on PR #8. The PR remains attributed to Yonas as its author.
 
 ## Provisional self-score
 
@@ -41,19 +41,19 @@ Add a repeatable Android acceptance run covering the same lending flow with Talk
 
 ## Verification evidence
 
-Verified integration commit `607030c` in a new checkout using Flutter 3.47.7 and Dart 3.13.5. Run these checks again on the final merged `main` commit before tagging.
+The integration was first checked in a new checkout at `607030c`. These results are from PR #10 after syncing with `main` at `7d7eaaa`, using Flutter 3.47.7 and Dart 3.13.5. Verify the merged `main` commit before tagging.
 
 ```text
 $ flutter pub get
 Got dependencies!
 34 packages have newer versions incompatible with dependency constraints.
 
-$ flutter analyze --fatal-infos
-No issues found! (ran in 2.2s)
+$ flutter analyze --fatal-infos --no-pub
+No issues found! (ran in 1.7s)
 
-$ flutter test --coverage --reporter expanded
-00:19 +54: All tests passed!
-1657 of 2071 lines covered (80.0%)
+$ flutter test --no-pub --coverage --reporter expanded
+00:14 +55: All tests passed!
+1663 of 2076 lines covered (80.1%)
 ```
 
 The Node suite passed 16 tests. The Auth and Firestore emulator suite passed three tests covering offer creation and revision checks, request decisions and loan creation, repayment confirmation, and participant access rules.

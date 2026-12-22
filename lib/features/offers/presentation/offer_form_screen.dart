@@ -21,6 +21,9 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
   final _operationIds = <(String, LoanTerms), String>{};
   bool _previewing = false;
 
+  (String, String, String) get _previewInput =>
+      (_amount.text, _rate.text, _months.text);
+
   @override
   void dispose() {
     _amount.dispose();
@@ -31,22 +34,23 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
 
   Future<void> _loadPreview() async {
     if (_previewing || _form.currentState?.validate() != true) return;
+    final input = _previewInput;
     setState(() => _previewing = true);
     try {
       final preview = await ref
           .read(repaymentPreviewRepositoryProvider)
           .preview(
-            principalMinor: parseMinor(_amount.text)!,
-            annualRateBps: parseMinor(_rate.text)!,
-            months: int.parse(_months.text),
+            principalMinor: parseMinor(input.$1)!,
+            annualRateBps: parseMinor(input.$2)!,
+            months: int.parse(input.$3),
           );
-      if (!mounted) return;
+      if (!mounted || _previewInput != input) return;
       final total = (preview.totalMinor / 100).toStringAsFixed(2);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Total repayment: $total birr')));
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _previewInput != input) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not load preview. Try again.')),
       );
@@ -155,7 +159,9 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
                 const SizedBox(height: 28),
                 OutlinedButton(
                   onPressed: pending || _previewing ? null : _loadPreview,
-                  child: const Text('Preview repayment'),
+                  child: Text(
+                    _previewing ? 'Loading preview…' : 'Preview repayment',
+                  ),
                 ),
                 FilledButton(
                   onPressed: pending || user == null
