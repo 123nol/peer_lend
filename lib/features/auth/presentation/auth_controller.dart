@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../loans/data/local/loan_cache_providers.dart';
 import '../data/in_memory_auth_repository.dart';
 import '../domain/app_user.dart';
 import '../domain/auth_repository.dart';
@@ -22,5 +23,11 @@ class AuthController extends Notifier<AppUser?> {
     state = ref.read(authRepositoryProvider).register(name, email, password);
   }
 
-  void signOut() => state = null;
+  Future<void> signOut() async {
+    final uid = state?.id;
+    state = null;
+    if (uid != null) {
+      await ref.read(loanCacheSessionsProvider).close(uid);
+    }
+  }
 }

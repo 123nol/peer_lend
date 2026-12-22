@@ -5,6 +5,7 @@ class InMemoryPreferencesRepository implements PreferencesRepository {
   @override
   Preferences get(String userId) => _items[userId] ?? const Preferences();
   @override
-  void save(String userId, Preferences preferences) =>
-      _items[userId] = preferences;
+  Future<void> save(String userId, Preferences preferences) async {
+    _items[userId] = preferences;
+  }
 }

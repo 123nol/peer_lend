@@ -21,13 +21,13 @@ class PreferencesController extends Notifier<Preferences> {
         : ref.read(preferencesRepositoryProvider).get(user.id);
   }
 
-  void update({bool? reminders, bool? aiConsent}) {
+  Future<void> update({bool? reminders, bool? aiConsent}) async {
     final user = ref.read(authProvider);
     if (user == null) throw StateError('Sign in first.');
     state = state.copyWith(
       reminders: reminders ?? state.reminders,
       aiConsent: aiConsent ?? state.aiConsent,
     );
-    ref.read(preferencesRepositoryProvider).save(user.id, state);
+    await ref.read(preferencesRepositoryProvider).save(user.id, state);
   }
 }
