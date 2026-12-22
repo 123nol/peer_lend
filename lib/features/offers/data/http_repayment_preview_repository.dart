@@ -42,4 +42,3 @@ class HttpRepaymentPreviewRepository implements RepaymentPreviewRepository {
     );
   }
 }
-
