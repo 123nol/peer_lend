@@ -81,6 +81,52 @@ Open `http://127.0.0.1:8082` in Chrome. If you run the emulator tests below, use
 3. As either participant, record a repayment. Sign in as the other participant and confirm it. The outstanding balance changes when the repayment is confirmed.
 4. Open Loan Detail online first. Make Firestore unavailable and reload the same browser profile and origin while signed in. Verify that the dated cached copy opens and has no repayment write controls. Sign out and use another account to check that the old loan cannot be reopened.
 
+## Optional Chrome demo with cloud Firebase
+
+The cloud demo uses `peerlend-project` for Auth and Firestore. The Node API still runs on your machine. The commands in **Run in Chrome** start the emulator version.
+
+1. Complete the dependency and Drift asset steps in **Run in Chrome**.
+2. In the Firebase console for `peerlend-project`, enable Email/Password Authentication and publish this repository’s `firestore.rules` to the default Firestore database. Open **Project settings → General → Your apps** and register a **Web** app if the project has none. Copy its Firebase web configuration into `.dart_tool/peerlend-cloud.json` as JSON with these fields:
+
+   ```json
+   {
+     "projectId": "peerlend-project",
+     "apiKey": "<Web app apiKey>",
+     "appId": "<Web app appId>",
+     "messagingSenderId": "<Web app messagingSenderId>",
+     "authDomain": "<Web app authDomain>"
+   }
+   ```
+
+   These values come from the **Web app SDK configuration**. The Node API’s credentials are configured separately. [Firebase Web setup](https://firebase.google.com/docs/web/setup)
+
+3. In Google Cloud IAM for `peerlend-project`, use a service account with **Cloud Datastore User** (`roles/datastore.user`) and **Firebase Authentication Viewer** (`roles/firebaseauth.viewer`). The API needs those permissions to change Firestore records and check token revocation. Give your Google account **Service Account Token Creator** on that service account. Enable the **IAM Service Account Credentials API** for the project. Install `gcloud` in the environment where Node runs. On WSL, follow the Debian and Ubuntu installation steps inside WSL. [Google Cloud CLI installation](https://docs.cloud.google.com/sdk/docs/install-sdk)
+
+   Start the cloud API in a separate terminal. Replace `SERVICE_ACCOUNT_EMAIL` with the service account's email. On WSL, open the sign-in URL in Windows Chrome and enter the authorization code in the WSL terminal. The login stores Application Default Credentials where the Node SDK can find them. Keep these credentials outside the repository. [Local credentials with impersonation](https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment#service-account-impersonation)
+
+   ```sh
+   gcloud auth application-default login --no-launch-browser \
+     --impersonate-service-account=SERVICE_ACCOUNT_EMAIL
+   unset GOOGLE_APPLICATION_CREDENTIALS FIREBASE_AUTH_EMULATOR_HOST FIRESTORE_EMULATOR_HOST
+   npm --prefix server run start:cloud
+   ```
+
+4. Start Flutter in another terminal from the same machine:
+
+   ```sh
+   flutter run -d chrome --web-hostname=127.0.0.1 --web-port=8082 \
+     -t lib/main_cloud.dart --dart-define-from-file=.dart_tool/peerlend-cloud.json
+   ```
+
+   If Chrome debugging cannot attach, build and serve the same entry point, then open `http://127.0.0.1:8082`:
+
+   ```sh
+   flutter build web -t lib/main_cloud.dart --dart-define-from-file=.dart_tool/peerlend-cloud.json
+   python3 -m http.server --bind 127.0.0.1 --directory build/web 8082
+   ```
+
+5. Register new fictional accounts in the cloud demo. Publish an offer and confirm it appears under **Firestore Database → Data → offers** in `peerlend-project`. Sign in as a second account to request it and complete the loan workflow from the walkthrough.
+
 ## Verification commands
 
 ```sh

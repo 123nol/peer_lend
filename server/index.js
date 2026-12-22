@@ -63,6 +63,16 @@ function createServer({db, auth, appOrigins = [], now}) {
   });
 }
 
+function startLocalApi(app) {
+  const {getAuth} = require('firebase-admin/auth');
+  const {getFirestore} = require('firebase-admin/firestore');
+  const port = Number(process.env.PEERLEND_PORT || 8081);
+  const appOrigins = (process.env.PEERLEND_APP_ORIGINS ||
+    'http://localhost:8082,http://127.0.0.1:8082').split(',').map(origin => origin.trim());
+  return createServer({db: getFirestore(app), auth: getAuth(app), appOrigins})
+    .listen(port, '127.0.0.1', () => console.log('PeerLend API listening on port ' + port));
+}
+
 if (require.main === module) {
   const projectId = process.env.GCLOUD_PROJECT || 'demo-peer-lend';
   if (!projectId.startsWith('demo-') || !process.env.FIRESTORE_EMULATOR_HOST ||
@@ -70,14 +80,7 @@ if (require.main === module) {
     throw new Error('Set the Auth and Firestore emulator hosts and use a demo project.');
   }
   const {initializeApp} = require('firebase-admin/app');
-  const {getAuth} = require('firebase-admin/auth');
-  const {getFirestore} = require('firebase-admin/firestore');
-  const app = initializeApp({projectId});
-  const port = Number(process.env.PEERLEND_PORT || 8081);
-  const appOrigins = (process.env.PEERLEND_APP_ORIGINS ||
-    'http://localhost:8082,http://127.0.0.1:8082').split(',').map(origin => origin.trim());
-  createServer({db: getFirestore(app), auth: getAuth(app), appOrigins})
-    .listen(port, '127.0.0.1', () => console.log('PeerLend API listening on port ' + port));
+  startLocalApi(initializeApp({projectId}));
 }
 
-module.exports = {createServer};
+module.exports = {createServer, startLocalApi};

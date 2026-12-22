@@ -4,7 +4,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "node index.js",
-    "test": "node --test repayment.test.js offers/commands.test.js lending/requests.test.js repayments/repayments.test.js",
+    "start:cloud": "node cloud.js",
+    "test": "node --test cloud.test.js repayment.test.js offers/commands.test.js lending/requests.test.js repayments/repayments.test.js",
     "test:emulators": "node --test --test-concurrency=1 lending/firestore.emulator.test.js repayments/firestore.emulator.test.js integration.emulator.test.js"
   },
   "dependencies": {

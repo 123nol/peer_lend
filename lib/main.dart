@@ -45,11 +45,24 @@ Future<void> main() async {
     firestorePort,
   );
 
+  const apiUrl = String.fromEnvironment('PEERLEND_API_URL');
+  await runPeerLend(
+    auth: auth,
+    firestore: firestore,
+    baseUri: Uri.parse(apiUrl.isEmpty ? 'http://$host:8081' : apiUrl),
+    loanCacheName: 'peer_lend_loans',
+  );
+}
+
+Future<void> runPeerLend({
+  required FirebaseAuth auth,
+  required FirebaseFirestore firestore,
+  required Uri baseUri,
+  required String loanCacheName,
+}) async {
   final repository = FirebaseAuthRepository(auth);
   final reads = FirestoreLendingReads(firestore);
   final storage = await SharedPreferences.getInstance();
-  const apiUrl = String.fromEnvironment('PEERLEND_API_URL');
-  final baseUri = Uri.parse(apiUrl.isEmpty ? 'http://$host:8081' : apiUrl);
   runApp(
     ProviderScope(
       overrides: [
@@ -66,7 +79,7 @@ Future<void> main() async {
           );
         }),
         driftLoanCacheProvider.overrideWith((ref) {
-          final cache = openPersistentLoanCache();
+          final cache = openPersistentLoanCache(loanCacheName);
           ref.onDispose(cache.close);
           return cache;
         }),
@@ -75,7 +88,10 @@ Future<void> main() async {
           const Duration(seconds: 15),
         ),
         preferencesRepositoryProvider.overrideWithValue(
-          LocalPreferencesRepository(storage, namespace: projectId),
+          LocalPreferencesRepository(
+            storage,
+            namespace: auth.app.options.projectId,
+          ),
         ),
       ],
       child: const PeerLendApp(),
