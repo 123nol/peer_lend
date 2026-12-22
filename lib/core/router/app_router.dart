@@ -16,10 +16,30 @@ import 'auth_routes.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authProvider, (_, next) => refresh.value++);
+  final persistent = ref.watch(usesPersistentAuthProvider);
+  if (persistent) {
+    ref.listen(persistentSessionProvider, (_, next) => refresh.value++);
+  }
   final router = GoRouter(
     initialLocation: '/home',
     refreshListenable: refresh,
     redirect: (context, state) {
+      final sessionCheck = state.uri.path == sessionCheckPath;
+      if (persistent) {
+        final session = ref.read(persistentSessionProvider);
+        if (session.isLoading || session.hasError) {
+          return sessionCheck
+              ? null
+              : Uri(
+                  path: sessionCheckPath,
+                  queryParameters: {'from': state.uri.toString()},
+                ).toString();
+        }
+      }
+      if (sessionCheck) {
+        return safeSessionReturnTo(state.uri.queryParameters['from']) ??
+            '/home';
+      }
       final signedIn = ref.read(authProvider) != null;
       final authRoute = AuthRoute.matches(state.uri.path);
       if (!signedIn && !authRoute) {
@@ -47,6 +67,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     ),
     routes: [
       GoRoute(
+        path: sessionCheckPath,
+        builder: (_, _) => const SessionCheckScreen(),
+      ),
+      GoRoute(
         path: AuthRoute.signIn.path,
         builder: (_, _) => const AuthScreen(),
       ),
@@ -56,6 +80,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AuthRoute.recovery.path,
+        redirect: (_, state) =>
+            persistent ? AuthRoute.signIn.from(state.uri) : null,
         builder: (_, _) => const RecoveryScreen(),
       ),
       ShellRoute(
