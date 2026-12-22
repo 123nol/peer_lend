@@ -10,7 +10,13 @@ This record covers the verified [merged `main` commit `b47b697`](https://github.
 
 ## Firebase setup
 
-The group created the shared Firebase Console project `peerlend-project` and published the repository’s [Firestore security rules](firestore.rules) to its cloud database. The application verification recorded below used the local Firebase Auth and Firestore emulators with project ID `demo-peer-lend`.
+The group created the shared Firebase Console project `peerlend-project` and published the repository’s [Firestore security rules](firestore.rules) to its cloud database. The merged `main` results under **Verification evidence** used the local Firebase Auth and Firestore emulators with project ID `demo-peer-lend`.
+
+### Optional cloud demo verification
+
+On December 22, 2026, Nolawi used Chrome and the local Node API in WSL with the optional cloud configuration on `feature/m2-cloud-demo`. A fictional lender registered through Firebase Auth and published a 1,000.00 ETB offer at 2.00% annual interest over three months. PeerLend displayed a total repayment of 1,005.00 ETB.
+
+The Firebase Console showed the same offer ID in the `offers` collection of the `(default)` Cloud Firestore database in `peerlend-project`. The document stored `principalMinor: 100000`, `annualRateBps: 200`, `termMonths: 3`, `status: "available"`, and `version: 1`. This check covered account registration, repayment preview, and offer publishing against the shared project.
 
 ## Pending
 
