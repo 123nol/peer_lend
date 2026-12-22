@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {once} = require('node:events');
 const {randomUUID} = require('node:crypto');
 
-const {createRepaymentServer} = require('./index');
+const {createServer} = require('../index');
 
 const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
@@ -51,7 +51,7 @@ test('Firebase Auth tokens and Firestore repayment transactions through HTTP', {
     instalments: [{id: 'one', amountMinor: 1000}],
   });
 
-  server = createRepaymentServer({db, auth, now: () => new Date('2026-12-22T00:00:00Z')});
+  server = createServer({db, auth, now: () => new Date('2026-12-22T00:00:00Z')});
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const baseUrl = 'http://127.0.0.1:' + server.address().port + '/loans/' + loanId + '/repayments';

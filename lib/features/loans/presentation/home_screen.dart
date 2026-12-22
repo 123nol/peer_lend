@@ -1,44 +1,34 @@
+import '../../../core/providers/lending_providers.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../../repayments/domain/repayment.dart';
 import '../../repayments/presentation/repayment_controller.dart';
 import '../../requests/domain/loan_request.dart';
-import '../../requests/presentation/request_controller.dart';
-import '../domain/loan.dart';
-import 'loan_controller.dart';
 import 'cached_loan_view.dart';
-import '../data/local/loan_cache_providers.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider);
-    final read =
-        user != null && ref.watch(loanCacheSessionsProvider).isConfigured
-        ? ref.watch(accountLoanReadProvider(user.id))
-        : null;
-    if (read != null && (read.hasError || !read.hasValue)) {
+    final read = ref.watch(visibleLoanBookProvider);
+    if (read.hasError || !read.hasValue) {
       return cachedLoanStatus(
         title: 'Hello, ${user?.displayName ?? 'there'}.',
         read: read,
-        retry: () => ref.invalidate(accountLoanReadProvider(user!.id)),
+        retry: ref.read(refreshLoansProvider),
       );
     }
-    final loaded = read?.value;
-    final loans =
-        loaded?.snapshot.loans.map((item) => item.loan).toList() ??
-        ref.watch<List<Loan>>(myLoansProvider);
-    final repayments =
-        loaded?.snapshot.loans.expand((item) => item.repayments).toList() ??
-        ref.watch<List<Repayment>>(repaymentsProvider);
+    final loaded = read.requireValue;
+    final loans = loaded.snapshot.loans.map((item) => item.loan).toList();
+    final repayments = loaded.snapshot.loans
+        .expand((item) => item.repayments)
+        .toList();
     final active = loans.where((l) => loanBalance(l, repayments) > 0).toList();
     final completed = loans
         .where((l) => loanBalance(l, repayments) == 0)
         .toList();
     final balance = loans.fold(0, (sum, l) => sum + loanBalance(l, repayments));
-    final requests = ref
-        .watch(myRequestsProvider)
+    final requests = (ref.watch(visibleRequestsProvider).value ?? [])
         .where(
           (r) =>
               r.status == RequestStatus.pending ||
@@ -49,8 +39,7 @@ class HomeScreen extends ConsumerWidget {
       title: 'Hello, ${user?.displayName ?? 'there'}.',
       subtitle: 'A little clarity for your next chapter.',
       children: [
-        if (loaded?.isStale ?? false)
-          CachedLoanNotice(loaded!.snapshot.refreshedAt),
+        if (loaded.isStale) CachedLoanNotice(loaded.snapshot.refreshedAt),
         DataState(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function participant(record) {
+      return signedIn() && request.auth.uid in record.participantIds;
+    }
+
+    match /offers/{offerId} {
+      allow read: if signedIn() &&
+        (resource.data.status == 'available' || resource.data.lenderId == request.auth.uid);
+    }
+
+    match /requests/{requestId} {
+      allow read: if participant(resource.data);
+    }
+
+    match /loans/{loanId} {
+      allow read: if participant(resource.data);
+    }
+
+    match /repayments/{repaymentId} {
+      allow read: if signedIn() && participant(
+        get(/databases/$(database)/documents/loans/$(resource.data.loanId)).data
+      );
+    }
+  }
+}

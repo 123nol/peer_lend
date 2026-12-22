@@ -1,7 +1,8 @@
+import '../../../core/providers/lending_providers.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/offer.dart';
-import 'offer_controller.dart';
 import 'repayment_preview_provider.dart';
 
 class OfferFormScreen extends ConsumerStatefulWidget {
@@ -16,20 +17,12 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
   final _amount = TextEditingController();
   final _rate = TextEditingController(text: '0');
   final _months = TextEditingController(text: '3');
+  Offer? _openedOffer;
+  final _operationIds = <(String, LoanTerms), String>{};
   bool _previewing = false;
 
   (String, String, String) get _previewInput =>
       (_amount.text, _rate.text, _months.text);
-  @override
-  void initState() {
-    super.initState();
-    final offer = ref.read(offersProvider.notifier).find(widget.offerId ?? '');
-    if (offer != null) {
-      _amount.text = (offer.terms.principalMinor / 100).toStringAsFixed(2);
-      _rate.text = (offer.terms.annualRateBps / 100).toStringAsFixed(2);
-      _months.text = '${offer.terms.termMonths}';
-    }
-  }
 
   @override
   void dispose() {
@@ -43,7 +36,6 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
     if (_previewing || _form.currentState?.validate() != true) return;
     final input = _previewInput;
     setState(() => _previewing = true);
-
     try {
       final preview = await ref
           .read(repaymentPreviewRepositoryProvider)
@@ -69,15 +61,41 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final existing = ref
-        .watch(offersProvider)
-        .where((o) => o.id == widget.offerId)
-        .firstOrNull;
+    final user = ref.watch(authProvider);
+    final offerId = widget.offerId;
+    final read = offerId == null
+        ? const AsyncData<Offer?>(null)
+        : ref.watch(visibleOfferProvider(offerId));
+    final actionKey = 'offer:${widget.offerId ?? 'new'}';
+    final pending = ref
+        .watch(pendingLendingActionsProvider)
+        .contains(actionKey);
+    if (widget.offerId != null && (read.hasError || !read.hasValue)) {
+      return PageBody(
+        title: 'Edit your offer.',
+        subtitle: '',
+        back: '/offers',
+        children: [
+          readStatus(
+            read,
+            () => ref.read(retryOfferProvider)(offerId!),
+            'the offer',
+          ),
+        ],
+      );
+    }
+    final existing = read.value;
     if (widget.offerId != null &&
         (existing == null ||
-            existing.lenderId != ref.watch(authProvider)?.id ||
+            existing.lenderId != user?.id ||
             existing.status != OfferStatus.available)) {
       return const MissingRecord(back: '/offers');
+    }
+    if (existing != null && _openedOffer == null) {
+      _openedOffer = existing;
+      _amount.text = (existing.terms.principalMinor / 100).toStringAsFixed(2);
+      _rate.text = (existing.terms.annualRateBps / 100).toStringAsFixed(2);
+      _months.text = '${existing.terms.termMonths}';
     }
     return PageBody(
       title: widget.offerId == null ? 'Make an offer.' : 'Edit your offer.',
@@ -140,33 +158,47 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
                 ),
                 const SizedBox(height: 28),
                 OutlinedButton(
-                  onPressed: _previewing ? null : _loadPreview,
+                  onPressed: pending || _previewing ? null : _loadPreview,
                   child: Text(
                     _previewing ? 'Loading preview…' : 'Preview repayment',
                   ),
                 ),
                 FilledButton(
-                  onPressed: () {
-                    if (!_form.currentState!.validate()) return;
-                    perform(
-                      context,
-                      () {
-                        final id = ref
-                            .read(offersProvider.notifier)
-                            .publish(
-                              LoanTerms(
-                                principalMinor: parseMinor(_amount.text)!,
-                                annualRateBps: parseMinor(_rate.text)!,
-                                termMonths: int.parse(_months.text),
-                              ),
-                              id: widget.offerId,
-                            );
-                        context.go('/offers/$id');
-                      },
-                      success:
-                          'Offer saved. Review your repayment preview below.',
-                    );
-                  },
+                  onPressed: pending || user == null
+                      ? null
+                      : () {
+                          if (!_form.currentState!.validate()) return;
+                          final terms = LoanTerms(
+                            principalMinor: parseMinor(_amount.text)!,
+                            annualRateBps: parseMinor(_rate.text)!,
+                            termMonths: int.parse(_months.text),
+                          );
+                          runLendingAction(
+                            context,
+                            () => ref
+                                .read(pendingLendingActionsProvider.notifier)
+                                .run(
+                                  actionKey,
+                                  () => ref
+                                      .read(lendingCommandsProvider)
+                                      .publish(
+                                        terms,
+                                        operationId: _operationIds.putIfAbsent((
+                                          user.id,
+                                          terms,
+                                        ), newOperationId),
+                                        existing: _openedOffer,
+                                      ),
+                                ),
+                            (id) {
+                              notify(
+                                context,
+                                'Offer saved. Review your repayment preview below.',
+                              );
+                              context.go('/offers/$id');
+                            },
+                          );
+                        },
                   child: Text(
                     widget.offerId == null ? 'Publish offer' : 'Save changes',
                   ),

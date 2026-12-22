@@ -1,5 +1,6 @@
+import '../../../core/providers/lending_providers.dart';
+import '../../../core/widgets/service_feedback.dart';
 import '../../../core/widgets/ui.dart';
-import '../../offers/presentation/offer_controller.dart';
 import '../../offers/presentation/offer_widgets.dart';
 import '../../settings/presentation/preferences_controller.dart';
 import '../../settings/presentation/save_preferences.dart';
@@ -10,10 +11,22 @@ class ExplanationScreen extends ConsumerWidget {
   final String offerId;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final offer = ref
-        .watch(offersProvider)
-        .where((o) => o.id == offerId)
-        .firstOrNull;
+    final read = ref.watch(visibleOfferProvider(offerId));
+    if (read.hasError || !read.hasValue) {
+      return PageBody(
+        title: 'Understand the numbers.',
+        subtitle: '',
+        back: '/offers',
+        children: [
+          readStatus(
+            read,
+            () => ref.read(retryOfferProvider)(offerId),
+            'the offer',
+          ),
+        ],
+      );
+    }
+    final offer = read.requireValue;
     if (offer == null) return const MissingRecord(back: '/offers');
     final consent = ref.watch(preferencesProvider).aiConsent;
     return PageBody(

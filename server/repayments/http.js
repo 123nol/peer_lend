@@ -70,4 +70,4 @@ function createRepaymentHandler({commands, verifyActor, appOrigins = []}) {
   };
 }
 
-module.exports = {createRepaymentHandler};
+module.exports = {createRepaymentHandler, parseBody, writeJson};
