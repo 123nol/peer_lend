@@ -2,6 +2,7 @@ import '../../../core/widgets/ui.dart';
 import '../../offers/presentation/offer_controller.dart';
 import '../../offers/presentation/offer_widgets.dart';
 import '../../settings/presentation/preferences_controller.dart';
+import '../../settings/presentation/save_preferences.dart';
 import 'explanation_controller.dart';
 
 class ExplanationScreen extends ConsumerWidget {
@@ -46,9 +47,8 @@ class ExplanationScreen extends ConsumerWidget {
                         'You can withdraw this preference in Settings.',
                       ),
                       value: consent,
-                      onChanged: (v) => ref
-                          .read(preferencesProvider.notifier)
-                          .update(aiConsent: v),
+                      onChanged: (v) =>
+                          savePreferences(context, ref, aiConsent: v),
                     ),
                     if (consent) ...[
                       const Divider(),
