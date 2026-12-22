@@ -1,3 +1,5 @@
+const sessionCheckPath = '/checking-session';
+
 /// Builds auth links without losing the page requested before sign-in.
 enum AuthRoute {
   signIn('/sign-in'),
@@ -21,8 +23,14 @@ enum AuthRoute {
       location(returnTo: safeAuthReturnTo(current.queryParameters['from']));
 }
 
+String? safeSessionReturnTo(String? value) =>
+    _safeReturnTo(value, allowAuthRoutes: true);
+
 /// Only internal, non-auth paths are eligible for post-auth navigation.
-String? safeAuthReturnTo(String? value) {
+String? safeAuthReturnTo(String? value) =>
+    _safeReturnTo(value, allowAuthRoutes: false);
+
+String? _safeReturnTo(String? value, {required bool allowAuthRoutes}) {
   if (value == null || !value.startsWith('/') || value.startsWith('//')) {
     return null;
   }
@@ -32,7 +40,8 @@ String? safeAuthReturnTo(String? value) {
     final path = Uri.decodeComponent(target.path);
     if (path.startsWith('//') ||
         path.contains(r'\') ||
-        AuthRoute.matches(path)) {
+        path.replaceFirst(RegExp(r'/+$'), '') == sessionCheckPath ||
+        !allowAuthRoutes && AuthRoute.matches(path)) {
       return null;
     }
   } on FormatException {

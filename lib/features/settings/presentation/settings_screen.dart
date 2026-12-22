@@ -11,6 +11,7 @@ class SettingsScreen extends ConsumerWidget {
     final user = ref.watch(authProvider);
     final preferences = ref.watch(preferencesProvider);
     final mode = ref.watch(demoModeProvider);
+    final persistent = ref.watch(usesPersistentAuthProvider);
     return PageBody(
       title: 'Make yourself at home.',
       subtitle: 'Your preferences and demo controls.',
@@ -93,21 +94,56 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 24),
         const SectionTitle('Privacy'),
-        const Panel(
-          child: Text(
-            'Reminder and example-explanation preferences are saved on this device for each account. Demo records are held in memory. No money moves and no receipt photo is saved.',
+        if (persistent)
+          const Panel(
+            child: Text(
+              'This classroom build uses Firebase Auth for account access. Lending data is still simulated until the data repositories are connected.',
+            ),
+          )
+        else
+          const Panel(
+            child: Text(
+              'Reminder and example-explanation preferences are saved on this device for each account. Demo records are held in memory. No money moves and no receipt photo is saved.',
+            ),
           ),
-        ),
         const SizedBox(height: 24),
-        OutlinedButton.icon(
-          onPressed: () {
-            ref.read(demoModeProvider.notifier).setMode(DemoMode.normal);
-            ref.read(authProvider.notifier).signOut();
-          },
-          icon: const Icon(Icons.logout),
-          label: const Text('Sign out'),
-        ),
+        const _SignOutButton(),
       ],
     );
   }
+}
+
+class _SignOutButton extends ConsumerStatefulWidget {
+  const _SignOutButton();
+
+  @override
+  ConsumerState<_SignOutButton> createState() => _SignOutButtonState();
+}
+
+class _SignOutButtonState extends ConsumerState<_SignOutButton> {
+  bool _pending = false;
+
+  Future<void> _signOut() async {
+    if (_pending) return;
+    setState(() => _pending = true);
+    try {
+      ref.read(demoModeProvider.notifier).setMode(DemoMode.normal);
+      await ref.read(authProvider.notifier).signOut();
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not sign out. Try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _pending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: _pending ? null : _signOut,
+    icon: const Icon(Icons.logout),
+    label: const Text('Sign out'),
+  );
 }

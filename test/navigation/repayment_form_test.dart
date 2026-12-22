@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peer_lend/core/router/app_router.dart';
 import 'package:peer_lend/features/auth/presentation/auth_controller.dart';
 import 'package:peer_lend/features/repayments/domain/repayment.dart';
+import 'package:peer_lend/features/repayments/domain/repayment_commands.dart';
+import 'package:peer_lend/features/repayments/presentation/repayment_commands_provider.dart';
 import 'package:peer_lend/features/repayments/presentation/repayment_controller.dart';
 import 'package:peer_lend/main.dart';
 
@@ -18,26 +22,50 @@ void main() {
   );
   final attach = find.text('Attach sample receipt');
 
-  Future<ProviderContainer> open(WidgetTester tester) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester, {
+    RepaymentCommands? commands,
+    String email = 'abel@demo.test',
+    String initialRoute = route,
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        if (commands != null)
+          repaymentCommandsProvider.overrideWithValue(commands),
+      ],
+    );
     addTearDown(container.dispose);
-    container.read(authProvider.notifier).signIn('abel@demo.test', 'demo1234');
+    container.read(authProvider.notifier).signIn(email, 'demo1234');
+    if (initialRoute == loanRoute) {
+      container
+          .read(repaymentRepositoryProvider)
+          .save(
+            Repayment(
+              id: 'pending-payment',
+              loanId: 'loan-demo',
+              instalmentId: 'demo-1',
+              amountMinor: 1200,
+              recordedBy: 'borrower',
+              recordedAt: DateTime(2026, 12, 20),
+            ),
+          );
+    }
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: const PeerLendApp(),
       ),
     );
-    container.read(routerProvider).go(route);
+    container.read(routerProvider).go(initialRoute);
     await tester.pumpAndSettle();
     return container;
   }
 
-  Future<void> fill(WidgetTester tester) async {
+  Future<void> fill(WidgetTester tester, {bool attachReceipt = true}) async {
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('343.33 ETB').hitTestable().first);
@@ -50,9 +78,11 @@ void main() {
     await tester.ensureVisible(note);
     await tester.enterText(note, 'Sample repayment');
     await tester.pump();
-    await tester.ensureVisible(attach);
-    await tester.tap(attach);
-    await tester.pumpAndSettle();
+    if (attachReceipt) {
+      await tester.ensureVisible(attach);
+      await tester.tap(attach);
+      await tester.pumpAndSettle();
+    }
   }
 
   testWidgets('draft values reach the in-memory repayment record', (
@@ -80,6 +110,83 @@ void main() {
     expect(find.text('Every step, in view.'), findsOneWidget);
   });
 
+  testWidgets('a failed write preserves draft and retries the same operation', (
+    tester,
+  ) async {
+    final commands = _PendingCommands();
+    final container = await open(tester, commands: commands);
+    await fill(tester, attachReceipt: false);
+
+    final save = find.text('Save repayment record');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pump();
+    final saving = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Saving…'),
+    );
+    expect(saving.onPressed, isNull);
+    expect(commands.operationIds, hasLength(1));
+    expect(container.read(repaymentsProvider).single.id, 'repayment-demo');
+
+    commands.pending.completeError(
+      const RepaymentCommandFailure('Could not reach the repayment service.'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Could not reach the repayment service.'), findsOneWidget);
+    expect(find.text('12.34'), findsOneWidget);
+    expect(find.text('Sample repayment'), findsOneWidget);
+    expect(container.read(repaymentsProvider).single.id, 'repayment-demo');
+
+    commands.pending = Completer<void>();
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pump();
+    expect(commands.operationIds, [
+      commands.operationIds.first,
+      commands.operationIds.first,
+    ]);
+    commands.pending.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Every step, in view.'), findsOneWidget);
+    expect(container.read(repaymentsProvider).single.id, 'repayment-demo');
+  });
+
+  testWidgets('confirmation failure leaves the repayment pending', (
+    tester,
+  ) async {
+    final commands = _PendingCommands();
+    final container = await open(
+      tester,
+      commands: commands,
+      email: 'sara@demo.test',
+      initialRoute: loanRoute,
+    );
+
+    final confirm = find.text('Confirm repayment');
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pump();
+    expect(commands.confirmations, [('loan-demo', 'pending-payment')]);
+    final confirming = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Confirming…'),
+    );
+    expect(confirming.onPressed, isNull);
+    commands.pending.completeError(
+      const RepaymentCommandFailure('Could not reach the repayment service.'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not reach the repayment service.'), findsOneWidget);
+    expect(find.text('Confirm repayment'), findsOneWidget);
+    expect(
+      container
+          .read(repaymentsProvider)
+          .singleWhere((item) => item.id == 'pending-payment')
+          .status,
+      ConfirmationStatus.pending,
+    );
+  });
+
   testWidgets('leaving the form discards the unsaved draft', (tester) async {
     final container = await open(tester);
     await fill(tester);
@@ -103,4 +210,29 @@ void main() {
     );
     expect(container.read(repaymentsProvider).single.id, 'repayment-demo');
   });
+}
+
+class _PendingCommands implements RepaymentCommands {
+  Completer<void> pending = Completer<void>();
+  final operationIds = <String>[];
+  final confirmations = <(String, String)>[];
+
+  @override
+  Future<void> record({
+    required String loanId,
+    required String instalmentId,
+    required int amountMinor,
+    required String paymentDate,
+    required String operationId,
+    required String note,
+  }) {
+    operationIds.add(operationId);
+    return pending.future;
+  }
+
+  @override
+  Future<void> confirm({required String loanId, required String repaymentId}) {
+    confirmations.add((loanId, repaymentId));
+    return pending.future;
+  }
 }

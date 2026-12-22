@@ -2,16 +2,53 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../offers/presentation/offer_widgets.dart';
 import '../../repayments/domain/repayment.dart';
+import '../../repayments/domain/repayment_commands.dart';
+import '../../repayments/presentation/repayment_commands_provider.dart';
 import '../../repayments/presentation/repayment_controller.dart';
 import 'loan_controller.dart';
 import 'cached_loan_view.dart';
 import '../data/local/loan_cache_providers.dart';
 
-class LoanDetailScreen extends ConsumerWidget {
+class LoanDetailScreen extends ConsumerStatefulWidget {
   const LoanDetailScreen({super.key, required this.loanId});
   final String loanId;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LoanDetailScreen> createState() => _LoanDetailScreenState();
+}
+
+class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
+  String get loanId => widget.loanId;
+  final _confirming = <String>{};
+
+  Future<void> _confirm(Repayment repayment) async {
+    if (_confirming.contains(repayment.id)) return;
+    final userId = ref.read(authProvider)?.id;
+    setState(() => _confirming.add(repayment.id));
+    try {
+      final commands = ref.read(repaymentCommandsProvider);
+      if (commands == null) {
+        ref.read(repaymentsProvider.notifier).confirm(repayment.id);
+      } else {
+        await commands.confirm(
+          loanId: repayment.loanId,
+          repaymentId: repayment.id,
+        );
+      }
+      if (mounted && ref.read(authProvider)?.id == userId) {
+        notify(context, 'Repayment confirmed.');
+      }
+    } on RepaymentCommandFailure catch (error) {
+      if (mounted) notify(context, error.message);
+    } on StateError catch (error) {
+      if (mounted) notify(context, error.message);
+    } finally {
+      if (mounted) setState(() => _confirming.remove(repayment.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final user = ref.watch(authProvider);
     final read =
         user != null && ref.watch(loanCacheSessionsProvider).isConfigured
@@ -170,16 +207,16 @@ class LoanDetailScreen extends ConsumerWidget {
                         if (!isStale &&
                             repayment.status == ConfirmationStatus.pending) ...[
                           const SizedBox(height: 12),
-                          if (repayment.recordedBy != user?.id)
+                          if (user != null && repayment.recordedBy != user.id)
                             FilledButton(
-                              onPressed: () => perform(
-                                context,
-                                () => ref
-                                    .read(repaymentsProvider.notifier)
-                                    .confirm(repayment.id),
-                                success: 'Repayment confirmed.',
+                              onPressed: _confirming.contains(repayment.id)
+                                  ? null
+                                  : () => _confirm(repayment),
+                              child: Text(
+                                _confirming.contains(repayment.id)
+                                    ? 'Confirming…'
+                                    : 'Confirm repayment',
                               ),
-                              child: const Text('Confirm repayment'),
                             )
                           else
                             const Text(
