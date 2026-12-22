@@ -4,7 +4,7 @@ PeerLend is a Flutter classroom prototype for fictional peer lending. Firebase A
 
 ## Run in Chrome
 
-Install Flutter 3.47.7, Node.js 24.12 or newer, a current Firebase CLI, Java 25 for the Firestore emulator, and Chrome. Run these commands from the repository root.
+Install Flutter 3.47.7, Node.js 24.12 or newer, Firebase CLI 16.0.1, Java 25 for the Firestore emulator, and Chrome. Run the commands from the repository root in the same environment. On WSL, use the Flutter, Java, Node, and Chrome installations inside WSL. Check that `java -version` reports Java 25 before starting the emulators.
 
 ```sh
 flutter pub get
@@ -30,13 +30,53 @@ FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:808
 flutter run -d chrome --web-hostname=127.0.0.1 --web-port=8082
 ```
 
-Use the same browser origin and profile when testing a restart so the app can find its saved session and cache. If Flutter cannot attach to Chrome, run `flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8082` and open `http://127.0.0.1:8082` in Chrome.
+Use the same browser origin and profile when testing a restart so the app can find its saved session and cache.
+
+### Serve a compiled build if Flutter cannot attach to Chrome
+
+With Python 3 available, run the following from the repository root, then open `http://127.0.0.1:8082` in Chrome.
+
+```sh
+flutter build web
+python3 -m http.server --bind 127.0.0.1 --directory build/web 8082
+```
 
 For a host or port override, pass `FIREBASE_AUTH_HOST`, `FIREBASE_AUTH_PORT`, `FIRESTORE_HOST`, `FIRESTORE_PORT`, or `PEERLEND_API_URL` with `--dart-define`. Use the same emulator project across Flutter and the server. The API permits the default Flutter origins on port 8082. Set `PEERLEND_APP_ORIGINS` to a comma-separated list if you serve Flutter from a different origin.
 
+### If Firestore exits with `Address already in use`
+
+Check `firestore-debug.log`. If the combined emulator command exits with a bind error, run Auth and Firestore separately. This example uses Firebase CLI 16.0.1 and Firestore emulator 1.23.0. Leave each process running in its own terminal. Use free loopback ports if any of the example ports are already occupied.
+
+```sh
+firebase emulators:start --only auth --project demo-peer-lend
+```
+
+```sh
+export FIREBASE_EMULATORS_PATH="$PWD/.dart_tool/firebase-emulators"
+firestore_jar="$FIREBASE_EMULATORS_PATH/cloud-firestore-emulator-v1.23.0.jar"
+if [ ! -f "$firestore_jar" ]; then
+  firebase setup:emulators:firestore
+fi
+java -jar "$firestore_jar" --project_id demo-peer-lend --host 127.0.0.1 \
+  --port 28782 --webchannel_port 28783 --websocket_port 28784 --rules firestore.rules
+```
+
+Use the same Firestore port in the Node and Flutter commands.
+
+```sh
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:28782 npm --prefix server start
+```
+
+```sh
+flutter build web --dart-define=FIRESTORE_PORT=28782
+python3 -m http.server --bind 127.0.0.1 --directory build/web 8082
+```
+
+Open `http://127.0.0.1:8082` in Chrome. If you run the emulator tests below, use `FIRESTORE_EMULATOR_HOST=127.0.0.1:28782` there too.
+
 ## Demo walkthrough
 
-1. Register two fictional accounts. As the lender, create an offer for 1,000 ETB at 12% annual interest over three months. Preview a total of 1,030 ETB, publish the offer, and edit it while it is available.
+1. Choose **Create an account** and register two fictional accounts with different emails and passwords of at least eight characters. As the lender, open **Offers → Create offer**, enter 1,000 ETB at 12% annual interest over three months, then select **Preview repayment**. The app should show a total of 1,030 ETB. Publish the offer and edit it while it is available.
 2. As the borrower, open the offer and send a request. As the lender, approve it. As the borrower, confirm the terms and open Loan Detail.
 3. As either participant, record a repayment. Sign in as the other participant and confirm it. The outstanding balance changes when the repayment is confirmed.
 4. Open Loan Detail online first. Make Firestore unavailable and reload the same browser profile and origin while signed in. Verify that the dated cached copy opens and has no repayment write controls. Sign out and use another account to check that the old loan cannot be reopened.

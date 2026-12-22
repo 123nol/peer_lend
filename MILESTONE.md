@@ -1,6 +1,6 @@
 # Milestone 2 · PeerLend
 
-This record covers the integration candidate. The team has recorded the review comments received and will verify the final merged commit before tagging.
+This record covers the verified [merged `main` commit `b47b697`](https://github.com/123nol/peer_lend/commit/b47b6977a76c98c215cdf3a07ff368c525020b81). The `m2` tag is pending.
 
 ## Done
 
@@ -8,20 +8,26 @@ This record covers the integration candidate. The team has recorded the review c
 - Preferences use `shared_preferences`. Home and Loan Detail read loan and repayment snapshots through an account-scoped Drift cache. An offline copy is read-only, and signing out clears that account's cache.
 - The repository has a [setup guide](README.md) and first-pass [release](RELEASE.md), [privacy](PRIVACY.md), and [accessibility](ACCESSIBILITY.md) checklists.
 
+## Firebase setup
+
+The group created the shared Firebase Console project `peerlend-project` and published the repository’s [Firestore security rules](firestore.rules) to its cloud database. The application verification recorded below used the local Firebase Auth and Firestore emulators with project ID `demo-peer-lend`.
+
 ## Pending
 
 - Individual Milestone 2 AI declarations and any outstanding peer review records.
-- Companion Android device checks, signed distribution, a production deployment, the individual oral checks, and verification on the final `main` commit.
+- Companion Android device checks, signed distribution, a production deployment, and the individual oral checks.
 - Receipt photos, reminder delivery, and a live explanation service belong to the final milestone.
 
 ## Pull requests
 
-| Member | Authored | Review assignment | Review evidence |
+| Merged PR | Author | Assigned primary reviewer | Review evidence |
 |---|---|---|---|
-| Nolawi Assefa | [#10 · Firestore lending](https://github.com/123nol/peer_lend/pull/10) | [#11](https://github.com/123nol/peer_lend/pull/11) | [Comment on #8](https://github.com/123nol/peer_lend/pull/8#issuecomment-7893566193) |
-| Sitotaw Ashagre | [#11 · Firebase Auth and repayments](https://github.com/123nol/peer_lend/pull/11) | [#9](https://github.com/123nol/peer_lend/pull/9) | Pending |
-| Yonas Ayele | [#8 · REST preview and offers](https://github.com/123nol/peer_lend/pull/8) | [#10](https://github.com/123nol/peer_lend/pull/10) | Pending |
-| Yonatan Getachew | [#9 · Local persistence](https://github.com/123nol/peer_lend/pull/9) | [#8](https://github.com/123nol/peer_lend/pull/8) | [Comment on #8](https://github.com/123nol/peer_lend/pull/8#issuecomment-7887280123) |
+| [#9 · Local persistence](https://github.com/123nol/peer_lend/pull/9) | Yonatan Getachew | Sitotaw Ashagre | No comment |
+| [#8 · REST preview and offers](https://github.com/123nol/peer_lend/pull/8) | Yonas Ayele | Yonatan Getachew | [Yonatan's comment](https://github.com/123nol/peer_lend/pull/8#issuecomment-7887280123) and [Nolawi's comment](https://github.com/123nol/peer_lend/pull/8#issuecomment-7893566193) |
+| [#11 · Firebase Auth and repayments](https://github.com/123nol/peer_lend/pull/11) | Sitotaw Ashagre | Nolawi Assefa | No comment|
+| [#10 · Firestore lending and final integration](https://github.com/123nol/peer_lend/pull/10) | Nolawi Assefa | Yonas Ayele | No comment |
+
+Sitotaw was also assigned to review authentication and repayment wiring in #10, and Yonatan was assigned to review offline reads and account cleanup. GitHub showed no formal review submissions on these four PRs when the merges were verified.
 
 Nolawi added the offer-write follow-up in commit `25c3d3b` and guarded against stale preview results in `9bc0d21` on PR #8. The PR remains attributed to Yonas as its author.
 
@@ -32,7 +38,7 @@ Nolawi added the offer-write follow-up in commit `25c3d3b` and guarded against s
 | Local persistence across restarts | Chrome reopened the read-only loan at the same balance after a browser restart with Firestore unavailable, and sign-out cleared the saved copy. | 2/2 |
 | REST and Firebase interfaces and UI states | The combined service uses emulator-authenticated transactions, and the Flutter screens expose loading, retry, empty and cached states. | 2/2 |
 | Data-layer and flow tests | Flutter, Node, and emulator suites exercise the primary workflow and failure cases. | 2/2 |
-| Setup works on the TA machine | The documented setup is verified locally. The TA clean-machine run is pending. | Pending /1 |
+| Setup works on the TA machine | From a fresh clone of `b47b697`, the updated [README](README.md) setup ran in WSL and Chrome, where a fictional account registered, previewed a repayment total of 1,030 ETB, and published an offer to Firestore. | 1/1 |
 | Individual oral check | Scored by the TA after the individual checks. | TA /3 |
 
 ## One change before the final milestone
@@ -41,21 +47,23 @@ Add a repeatable Android acceptance run covering the same lending flow with Talk
 
 ## Verification evidence
 
-The integration was first checked in a new checkout at `607030c`. These results are from PR #10 after syncing with `main` at `7d7eaaa`, using Flutter 3.47.7 and Dart 3.13.5. Verify the merged `main` commit before tagging.
+The results below are from a fresh checkout of merged `main` at `b47b697`, using Flutter 3.47.7 and Dart 3.13.5. The coverage run reused the pinned SQLite native library after its SHA-256 checksum was verified.
 
 ```text
 $ flutter pub get
 Got dependencies!
 34 packages have newer versions incompatible with dependency constraints.
 
-$ flutter analyze --fatal-infos --no-pub
-No issues found! (ran in 1.7s)
+$ flutter analyze --fatal-infos
+No issues found! (ran in 2.2s)
 
-$ flutter test --no-pub --coverage --reporter expanded
-00:14 +55: All tests passed!
-1663 of 2076 lines covered (80.1%)
+$ flutter test --coverage --reporter expanded
+00:11 +55: All tests passed!
+1662 of 2076 lines covered (80.1%)
 ```
 
 The Node suite passed 16 tests. The Auth and Firestore emulator suite passed three tests covering offer creation and revision checks, request decisions and loan creation, repayment confirmation, and participant access rules.
 
-Chrome displayed the live loan and confirmed balance. After a browser restart with Firestore blocked, the same profile and origin showed the dated Drift snapshot without repayment controls. After explicit sign-out and a new sign-in while Firestore was still unavailable, the saved copy could no longer be opened.
+The fresh-clone setup check ran on WSL with Flutter 3.47.7, Node 24.24.0, Java 25, and Firebase CLI 16.0.1. Dependency installation and the Drift worker build succeeded. The default Firestore startup hit a port bind error. The alternate-port emulator setup and compiled Flutter web build worked, and those instructions are now in the [README](README.md). In Chrome, a fictional account registered through Firebase Auth, saw the expected 1,030 ETB repayment preview through the REST service, and published an offer to Firestore.
+
+In the earlier integration walkthrough, Chrome displayed the live loan and confirmed balance. After a browser restart with Firestore blocked, the same profile and origin showed the dated Drift snapshot without repayment controls. After explicit sign-out and a new sign-in while Firestore was still unavailable, the saved copy could no longer be opened.
