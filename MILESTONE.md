@@ -1,6 +1,6 @@
 # Milestone 2 · PeerLend
 
-This record covers the verified [merged `main` commit `b47b697`](https://github.com/123nol/peer_lend/commit/b47b6977a76c98c215cdf3a07ff368c525020b81). The `m2` tag is pending.
+The Milestone 2 implementation was integrated in [merge commit `b47b697`](https://github.com/123nol/peer_lend/commit/b47b6977a76c98c215cdf3a07ff368c525020b81).
 
 ## Done
 
@@ -44,7 +44,7 @@ Nolawi added the offer-write follow-up in commit `25c3d3b` and guarded against s
 | Local persistence across restarts | Chrome reopened the read-only loan at the same balance after a browser restart with Firestore unavailable, and sign-out cleared the saved copy. | 2/2 |
 | REST and Firebase interfaces and UI states | The combined service uses emulator-authenticated transactions, and the Flutter screens expose loading, retry, empty and cached states. | 2/2 |
 | Data-layer and flow tests | Flutter, Node, and emulator suites exercise the primary workflow and failure cases. | 2/2 |
-| Setup works on the TA machine | From a fresh clone of `b47b697`, the updated [README](README.md) setup ran in WSL and Chrome, where a fictional account registered, previewed a repayment total of 1,030 ETB, and published an offer to Firestore. | 1/1 |
+| Setup works on the TA machine | From a fresh clone of `main`, the [README](README.md) setup ran in WSL and Chrome, where a fictional account registered, previewed a repayment total of 1,030 ETB, and published an offer to the Firestore emulator. | 1/1 |
 | Individual oral check | Scored by the TA after the individual checks. | TA /3 |
 
 ## One change before the final milestone
@@ -53,23 +53,24 @@ Add a repeatable Android acceptance run covering the same lending flow with Talk
 
 ## Verification evidence
 
-The results below are from a fresh checkout of merged `main` at `b47b697`, using Flutter 3.47.7 and Dart 3.13.5. The coverage run reused the pinned SQLite native library after its SHA-256 checksum was verified.
+The submission checks ran in a fresh clone of `main` using Flutter 3.47.7 and Dart 3.13.5. The coverage run reused the pinned SQLite native library after its SHA-256 checksum was verified.
 
 ```text
 $ flutter pub get
 Got dependencies!
 34 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
 
 $ flutter analyze --fatal-infos
-No issues found! (ran in 2.2s)
+No issues found!
 
-$ flutter test --coverage --reporter expanded
-00:11 +55: All tests passed!
+$ flutter test --coverage
++55: All tests passed!
 1662 of 2076 lines covered (80.1%)
 ```
 
 The Node suite passed 16 tests. The Auth and Firestore emulator suite passed three tests covering offer creation and revision checks, request decisions and loan creation, repayment confirmation, and participant access rules.
 
-The fresh-clone setup check ran on WSL with Flutter 3.47.7, Node 24.24.0, Java 25, and Firebase CLI 16.0.1. Dependency installation and the Drift worker build succeeded. The default Firestore startup hit a port bind error. The alternate-port emulator setup and compiled Flutter web build worked, and those instructions are now in the [README](README.md). In Chrome, a fictional account registered through Firebase Auth, saw the expected 1,030 ETB repayment preview through the REST service, and published an offer to Firestore.
+The fresh-clone setup check ran on WSL with Flutter 3.47.7, Node 24.24.0, Java 25, and Firebase CLI 16.0.1. Dependency installation and the Drift worker build succeeded. The SQLite browser asset download timed out, so the check used a previously downloaded copy verified against the pinned SHA-256. The compiled Flutter web build ran in Chrome with separate Auth and Firestore emulators on alternate loopback ports, following the [README](README.md) fallback. A fictional account registered through the Auth emulator, saw the expected 1,030 ETB repayment preview through the REST service, and published an offer to the Firestore emulator.
 
 In the earlier integration walkthrough, Chrome displayed the live loan and confirmed balance. After a browser restart with Firestore blocked, the same profile and origin showed the dated Drift snapshot without repayment controls. After explicit sign-out and a new sign-in while Firestore was still unavailable, the saved copy could no longer be opened.
