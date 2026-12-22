@@ -2,6 +2,7 @@ import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/offer.dart';
 import 'offer_controller.dart';
+import 'repayment_preview_provider.dart';
 
 class OfferFormScreen extends ConsumerStatefulWidget {
   const OfferFormScreen({super.key, this.offerId});
@@ -34,6 +35,27 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
     super.dispose();
   }
 
+  Future<void> _loadPreview() async {
+    if (_form.currentState?.validate() != true) return;
+
+    try {
+      final preview = await ref.read(repaymentPreviewRepositoryProvider).preview(
+        principalMinor: parseMinor(_amount.text)!,
+        annualRateBps: parseMinor(_rate.text)!,
+        months: int.parse(_months.text),
+      );
+      if (!mounted) return;
+      final total = (preview.totalMinor / 100).toStringAsFixed(2);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Total repayment: $total birr')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load preview. Try again.')),
+      );
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final existing = ref
@@ -106,6 +128,10 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
                   },
                 ),
                 const SizedBox(height: 28),
+                OutlinedButton(
+                  onPressed: _loadPreview,
+                  child: const Text('Preview repayment'),
+                ),
                 FilledButton(
                   onPressed: () {
                     if (!_form.currentState!.validate()) return;
