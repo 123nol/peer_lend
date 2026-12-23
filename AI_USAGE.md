@@ -78,3 +78,11 @@ The group selected PeerLend, wrote the proposal, and submitted the four source P
 | Yonatan Getachew | Account-scoped Drift cache and persistent preferences | yes | Yonatan Getachew |
 
 Milestone 2 date signed: 12/22/2026
+
+## Final submission
+
+| Tool | Member requesting assistance | AI-use level | What the tool produced and how it was checked |
+|---|---|---|---|
+| OpenAI Codex | Nolawi Assefa | 3 · Draft and verify | Drafted the [Firebase Auth tests](test/data/firebase_auth_repository_test.dart), [Firestore read tests](test/data/firestore_lending_reads_test.dart), and [HTTP repayment preview tests](test/data/http_repayment_preview_repository_test.dart) using fictional fixtures. Declared the existing FlutterFire platform interface as a direct development dependency in `pubspec.yaml` and `pubspec.lock`. Verified the tests on Flutter 3.47.7 with a clean analyzer run and 68 passing tests at 86.2% line coverage. |
+
+The initial Firestore test doubles implemented SDK types marked sealed, which the analyzer flagged. Codex moved those doubles to the FlutterFire platform interface and reran the full suite. The Auth test now reads the session stream with a stream iterator after its initial matcher failed on the nullable session event.
