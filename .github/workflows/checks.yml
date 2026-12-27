@@ -25,28 +25,34 @@ jobs:
           cache: true
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
+      - name: Check generated files are up to date
+        run: |
+          dart run build_runner build -d
+          git diff -- '*.g.dart' '*.freezed.dart'
+          if [ -n "$(git status --porcelain --untracked-files=all -- '*.g.dart' '*.freezed.dart')" ]; then
+            echo "::error::Generated files are out of date. Run: dart run build_runner build -d"
+            exit 1
+          fi
+      - name: Check handwritten Dart formatting
+        run: |
+          git ls-files -z -- '*.dart' ':(exclude)*.g.dart' ':(exclude)*.freezed.dart' |
+            xargs -0 -r dart format --output=none --set-exit-if-changed || {
+              echo "::error::Handwritten Dart files need formatting. Run: dart format on the listed files."
+              exit 1
+            }
       - name: Analyze
         run: flutter analyze --fatal-infos --no-pub
+      # Golden files are checked by the team on the reference machine before
+      # merging, rather than compared across runner platforms (Lab 12 option 2).
       - name: Run unit and widget tests
-        run: flutter test --no-pub --coverage --reporter expanded
-      - name: Check line coverage
-        run: |
-          awk -F: '
-            $1 == "LH" { hits += $2 }
-            $1 == "LF" { lines += $2 }
-            END {
-              if (!lines) {
-                print "No line coverage data found."
-                exit 1
-              }
-              printf "%d of %d lines covered (%.1f%%)\n", hits, lines, 100 * hits / lines
-              if (100 * hits < 60 * lines) exit 1
-            }
-          ' coverage/lcov.info
+        run: flutter test --no-pub --coverage --reporter expanded -x golden
+      - name: Check line coverage (excluding generated files)
+        run: bash tool/check_line_coverage.sh
       - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
         with:
           name: flutter-line-coverage
-          path: coverage/lcov.info
+          path: coverage/lcov.filtered.info
       - uses: browser-actions/setup-chrome@v2
         id: chrome
         with:
@@ -80,3 +86,30 @@ jobs:
         run: npm install --global firebase-tools@16.0.1
       - name: Run API integration and Firestore rules tests
         run: bash tool/run_backend_integration.sh
+
+
+  build:
+    name: Build Android debug APK
+    needs: [flutter, backend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Build debug APK
+        run: flutter build apk --debug --no-pub
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
