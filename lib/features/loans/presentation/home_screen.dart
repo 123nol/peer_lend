@@ -98,27 +98,22 @@ class HomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.account_balance_wallet_outlined,
-                              color: Color(0xFF176B58),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                loan.id == 'loan-demo'
-                                    ? 'Community loan'
-                                    : 'Peer loan',
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                            ),
-                            StatusPill(
-                              loan.borrowerId == user?.id
-                                  ? 'Borrowing'
-                                  : 'Lending',
-                            ),
-                          ],
+                        AccessibleCardHeading(
+                          leading: const Icon(
+                            Icons.account_balance_wallet_outlined,
+                            color: Color(0xFF176B58),
+                          ),
+                          title: Text(
+                            loan.id == 'loan-demo'
+                                ? 'Community loan'
+                                : 'Peer loan',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          status: StatusPill(
+                            loan.borrowerId == user?.id
+                                ? 'Borrowing'
+                                : 'Lending',
+                          ),
                         ),
                         const SizedBox(height: 18),
                         Text(

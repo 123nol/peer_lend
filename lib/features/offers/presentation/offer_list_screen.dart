@@ -67,24 +67,19 @@ class OfferListScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    CircleAvatar(
-                                      backgroundColor: const Color(0xFFE8F1E8),
-                                      child: Text(
-                                        offer.lenderName.substring(0, 1),
-                                      ),
+                                AccessibleCardHeading(
+                                  leading: CircleAvatar(
+                                    backgroundColor: const Color(0xFFE8F1E8),
+                                    child: Text(
+                                      offer.lenderName.substring(0, 1),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        offer.lenderId == user?.id
-                                            ? 'Your offer'
-                                            : 'From ${offer.lenderName}',
-                                      ),
-                                    ),
-                                    StatusPill(offer.status.name),
-                                  ],
+                                  ),
+                                  title: Text(
+                                    offer.lenderId == user?.id
+                                        ? 'Your offer'
+                                        : 'From ${offer.lenderName}',
+                                  ),
+                                  status: StatusPill(offer.status.name),
                                 ),
                                 const SizedBox(height: 24),
                                 Text(
@@ -108,7 +103,14 @@ class OfferListScreen extends ConsumerWidget {
                                   child: OutlinedButton(
                                     onPressed: () =>
                                         context.push('/offers/${offer.id}'),
-                                    child: const Text('View offer'),
+                                    child: Text(
+                                      'View offer',
+                                      semanticsLabel:
+                                          'View offer from ${offer.lenderName}, '
+                                          '${money(offer.terms.principalMinor)}, '
+                                          '${offer.terms.termMonths} months, '
+                                          '${offer.terms.annualRateBps / 100}% interest',
+                                    ),
                                   ),
                                 ),
                               ],
