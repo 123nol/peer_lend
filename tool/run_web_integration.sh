@@ -27,8 +27,14 @@ done
 curl --fail --silent --show-error --max-time 3 "http://127.0.0.1:$driver_port/status" > /dev/null
 kill -0 "$driver_pid"
 
+chrome_args=()
+if [[ -n "${CHROME_EXECUTABLE:-}" ]]; then
+  # Flutter drive passes this flag to ChromeDriver as the browser binary.
+  chrome_args+=(--chrome-binary="$CHROME_EXECUTABLE")
+fi
+
 flutter drive --no-pub -d web-server --headless --no-web-resources-cdn \
   --web-hostname=127.0.0.1 \
   --driver-port="$driver_port" \
   --driver=test_driver/integration_test.dart \
-  --target=integration_test/lending_journey_test.dart "$@"
+  --target=integration_test/lending_journey_test.dart "${chrome_args[@]}" "$@"
