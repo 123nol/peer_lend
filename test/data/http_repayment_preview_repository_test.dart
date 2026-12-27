@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +82,36 @@ void main() {
         (_) async => throw disconnected,
         same(disconnected),
       );
+    });
+
+    testWidgets('times out after eight seconds without a response', (
+      tester,
+    ) async {
+      final response = Completer<http.Response>();
+      final client = MockClient((_) => response.future);
+      addTearDown(client.close);
+      final repository = HttpRepaymentPreviewRepository(client, endpoint);
+      var completed = false;
+      final result = repository
+          .preview(principalMinor: 100000, annualRateBps: 1200, months: 3)
+          .whenComplete(() => completed = true);
+      final timesOut = expectLater(
+        result,
+        throwsA(
+          isA<TimeoutException>().having(
+            (error) => error.duration,
+            'duration',
+            const Duration(seconds: 8),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 7999));
+      expect(completed, isFalse);
+
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(completed, isTrue);
+      await timesOut;
     });
   });
 }
