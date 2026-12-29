@@ -57,11 +57,18 @@ test('errors, refusals, invented numbers and advice return a generic fallback si
     () => completion(prose, 'refused'),
     () => completion(prose, null, 'length'),
     () => completion(null),
-    () => completion('Simple interest uses the original amount. Pay 900 ETB.'),
-    () => completion('Simple interest uses the original amount. The total is eight birr.'),
-    () => completion('Simple interest uses the original amount. You should take the loan.'),
+    () => completion(prose.replace('the rounding remainder', '900 ETB after rounding')),
+    () => completion(prose.replace('the rounding remainder', 'eight birr after rounding')),
+    () => completion(prose.replace('The final payment', 'Take this loan, the final payment')),
   ]) {
     assert.deepEqual(await handleExplanation(input, createExplanationProvider(env, provider)),
       unavailable);
   }
+});
+
+test('rounding reconciles payments with the total and cannot change interest', async () => {
+  const wrong = 'Simple interest uses the original amount and the annual rate. ' +
+    'The final payment includes rounding so the total interest matches the calculated amount.';
+  const provider = createExplanationProvider(env, () => completion(wrong));
+  assert.equal((await handleExplanation(input, provider)).status, 503);
 });

@@ -1,6 +1,6 @@
 const {calculateRepayment} = require('./repayment');
 
-const instruction = 'Explain this fictional ETB loan in two short, plain English sentences. Explain that simple interest is based on the original amount, annual rate and loan duration. Then describe how rounding affects the final monthly payment if it differs. The calculator shows all figures separately. Do not calculate, mention any numbers or quantities, suggest actions, or offer advice. Output only the two sentences.';
+const instruction = 'You write a short educational note beside a loan calculator. Use only plain English words. Never write numbers, amounts in words, currencies, formulas or advice. Explain the concepts, not the values. Write exactly two sentences. Start the first with "Simple interest" and describe how the original amount, annual rate and time borrowed affect interest. Start the second with "The final payment" and explain why it includes any rounding remainder so payments match the total. Return only those sentences.';
 
 // Keep figures in the calculator panels. Accept only short explanations using
 // loan vocabulary. Anything outside it triggers the local explanation.
@@ -17,17 +17,26 @@ const vocabulary = new Set(`
   ensures match matches add up exact exactly due because so correct remaining balance
   schedule scheduled division reflect reflects goes toward make sure receive receives placed
   resulting smaller vary varies part whole distributed include account amounts totals
-  accounted taken out made spread between keeps consistent month fixed multiplying
-  multiplied when divide divisible does not fit figure agreed
+  accounted taken out made spread between keeps consistent month fixed when divide divisible
+  does fit figure agreed equals originally depending affects affect increases longer greater
+  grows adding meaning rates result cost leftover full after share shared
 `.trim().split(/\s+/));
 
 function readExplanation(choice) {
   const message = choice?.message;
   const text = message?.content;
   if (choice?.finish_reason !== 'stop' || message?.refusal ||
-      typeof text !== 'string' || text.length > 460 ||
-      !/^[a-z ,]+\. [a-z ,]+\.$/i.test(text) ||
-      !/\bsimple interest\b/i.test(text) || !/\b(amount|principal)\b/i.test(text) ||
+      typeof text !== 'string' || text.length > 460) {
+    throw new Error('No usable explanation.');
+  }
+  // Rounding reconciles the payments with the total. It never changes interest.
+  const parts = /^([a-z ,]+)\. ([a-z ,]+)\.$/i.exec(text);
+  if (!parts || !/\bsimple interest\b/i.test(parts[1]) ||
+      !/\b(amount|principal)\b/i.test(parts[1]) ||
+      !/\b(last|final)\b/i.test(parts[2]) ||
+      !/\b(payment|instalments?|installments?)\b/i.test(parts[2]) ||
+      !/\brounding\b/i.test(parts[2]) ||
+      /\b(interest|rates?|principal)\b/i.test(parts[2]) ||
       !text.toLowerCase().match(/[a-z]+/g).every(word => vocabulary.has(word))) {
     throw new Error('No usable explanation.');
   }
