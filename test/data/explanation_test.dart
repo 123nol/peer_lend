@@ -105,7 +105,7 @@ void main() {
       final client = MockClient((request) async {
         requests.add(request);
         if (requests.length == 1) return reply.future;
-        return http.Response('private failure', 503);
+        return http.Response('{"error":"explanation_unavailable"}', 503);
       });
       addTearDown(client.close);
       final app = ProviderContainer(
@@ -142,7 +142,7 @@ void main() {
         http.Response(jsonEncode({'source': 'ai', 'explanation': _prose}), 200),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('AI-generated'), findsOneWidget);
+      expect(find.textContaining('AI-selected wording'), findsOneWidget);
       expect(find.text(_prose), findsOneWidget);
 
       app.read(demoModeProvider.notifier).setMode(DemoMode.offline);
@@ -153,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(requests, hasLength(2));
       expect(find.textContaining('AI unavailable'), findsOneWidget);
-      expect(find.textContaining('private failure'), findsNothing);
+      expect(find.textContaining('explanation_unavailable'), findsNothing);
       expect(find.textContaining('1030.00 ETB'), findsWidgets);
       final retry = find.text('Retry explanation');
       await tester.ensureVisible(retry);

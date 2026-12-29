@@ -61,7 +61,7 @@ class ExplanationScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   result.isAi
-                                      ? 'AI-generated · May contain mistakes'
+                                      ? 'AI-selected wording · Check the calculated schedule'
                                       : 'AI unavailable · Calculated on this device',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,

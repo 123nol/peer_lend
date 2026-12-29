@@ -12,47 +12,48 @@ Flutter sends `POST /explanations` to the same API as lending commands, with a F
 {"consent":true,"principalMinor":100000,"annualRateBps":1200,"months":3}
 ```
 
-The Node calculator returns 103000 minor units in instalments of 34333, 34333 and 34334. The provider receives just those calculated fields and the three numeric inputs alongside a fixed educational prompt. No account, offer ID, token, password, name, free text, note or client-supplied schedule is included. Only the server uses the provider credential. PeerLend does not persist prompts or replies. Check the selected provider's retention policy before use.
+The Node calculator returns 103000 minor units in instalments of 34333, 34333 and 34334. The provider receives just those calculated fields and the three numeric inputs alongside an educational prompt derived from the same terms. No account, offer ID, token, password, name, free text, note or client-supplied schedule is included. Only the server uses the provider credential. PeerLend does not persist prompts or replies. Check the selected provider's retention policy before use.
 
-The model writes two short English sentences. The API accepts only completed responses with limited loan vocabulary and no figures. The response contains `source` set to `ai` and an `explanation` string. Flutter labels generated text and displays figures separately from its deterministic calculator. Generated wording can be wrong. This feature is for classroom learning only.
+The calculator determines which interest and payment statements apply. The model selects a pair of plain English sentences from those possibilities. The server checks the entire pair and returns the approved wording. A reversed claim about interest, an incorrect statement about rounding or any added advice triggers the local explanation. The choices distinguish a zero rate from interest rounded to zero, and a single payment from even or uneven instalments. The response contains `source` set to `ai` and an `explanation` string. Flutter labels AI-selected wording and displays figures separately from its deterministic calculator. This feature is for classroom learning only.
 
 Missing configuration, refusal, unrecognized wording, network failure or a provider timeout after seven seconds produces a local explanation and a retry option. Flutter also handles client timeouts. Offline demo mode skips the request. This fallback requires an offer whose terms are already available.
 
 ## Render web service
 
-Use the team repository and the reviewed feature commit. Use the Node runtime, root directory `server`, build command `npm ci --omit=dev`, start command `npm run start:production` and health path `/health`. Disable automatic deployments until the team approves a release. Record the successful deploy's commit and HTTPS URL in Render.
+Use the team repository and the reviewed feature commit. Use the Node runtime, root directory `server`, build command `npm ci --omit=dev`, start command `npm run start:production` and health path `/health`. Disable automatic deployments until the team approves a release. Confirm the Live commit in Render Events before recording results for a new build.
 
 1. Mount the existing **peerlend-project** service account as a [Render secret file](https://render.com/docs/configure-environment-variables#secret-files) named `firebase-admin.json`. Keep the file outside the repository and APK.
 2. Set `GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/firebase-admin.json`, `GCLOUD_PROJECT=peerlend-project`, `NODE_ENV=production` and `NODE_VERSION=24.24.0`. Leave `PORT` to Render. Remove emulator variables and `PEERLEND_APP_ORIGINS`. Requests with an Origin header are denied for the Android-only deployment.
 3. Set `LLM_ENDPOINT` to the approved full HTTPS OpenAI-compatible chat completions URL, `LLM_MODEL` to the provider's model ID, and `LLM_API_KEY` in Render's secret environment. The model must support `messages`, `max_tokens` and a text completion with finish reason `stop`. Leave all three unset to run with local fallback only. Partial configuration fails startup.
 4. The service acquires an Admin access token and probes Auth and Firestore with random identifiers before listening on `0.0.0.0:$PORT`. These probes require user lookup and document read access. The lending handlers also require the existing server write permissions. No rules, indexes or records are changed by startup. Health reports readiness at startup, not ongoing provider availability.
 
-## Verify with fictional records
+## Hosted verification
 
-Run this in Bash. Use the actual Render service URL without a trailing slash. The first four responses should be 200, 200 with total 103000, 400 and 401.
+The team service is [https://peerlend-api.onrender.com](https://peerlend-api.onrender.com/health). Use the base URL without the health path for Android. From the repository root, run the public checks with Node 22 or later.
 
 ```bash
-read -r -p 'Render HTTPS URL > ' API
-curl -i "$API/health"
-curl -i --json '{"principalMinor":100000,"annualRateBps":1200,"months":3}' "$API/repayment-preview"
-curl -i --json '{"principalMinor":100000,"annualRateBps":1200,"months":0}' "$API/repayment-preview"
-curl -i --json '{}' "$API/offers"
+API=https://peerlend-api.onrender.com
+node tool/verify_render.js
 ```
 
-With permission to send the sample terms, use an unrelated fictional account's current ID token and an existing fictional loan belonging to two other users. Keep shell tracing off. The first request should return 403 with `participant_required`. It references a nonexistent instalment to avoid recording a payment even with a participant token. The second should return 200 and AI prose. A 503 indicates fallback, not a successful model demonstration.
+Yonas reported Render commit `c329ad5` live on December 29, 2026. His HTTPS checks returned 200 for health in 1.71 seconds, 200 for the preview with total 103000 and instalments [34333, 34333, 34334], 400 for zero months and 401 for an unauthenticated offer. Those checks do not establish authenticated behavior or the status of a later build.
+
+### Optional live account checks
+
+Only run this with team permission to create fictional records **and** send the sample terms to the configured provider. Each run creates up to three Firebase Auth accounts under `@example.test`, one offer, one request, one loan and normal command tracking records in **peerlend-project**. The records remain, even if a later check fails. The script never deletes anything. It uses random passwords in memory, checks the published offer through the [Firestore REST API](https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.documents/get) and attempts a repayment with a nonexistent instalment and an unrelated account.
+
+Use the **project number** and **Web API key** for peerlend-project from the team Firebase configuration. The [Firebase Auth client API](https://firebase.google.com/docs/reference/rest/auth) must allow email and password signup. Use a private Bash terminal. Keep all keys and sign-in details out of chat. Do not use the Admin file or the LLM credential here.
 
 ```bash
 set +x
-read -r -p 'Fictional loan ID > ' LOAN
-read -rs -p 'Unrelated fictional account ID token > ' TOKEN
-printf 'Authorization: Bearer %s\n' "$TOKEN" | curl -i -H @- \
-  --json '{"instalmentId":"missing_probe","operationId":"denial_probe","amountMinor":1,"recordedAt":"2025-01-01"}' \
-  "$API/loans/$LOAN/repayments"
-printf 'Authorization: Bearer %s\n' "$TOKEN" | curl -i -H @- \
-  --json '{"consent":true,"principalMinor":100000,"annualRateBps":1200,"months":3}' \
-  "$API/explanations"
-unset TOKEN
+read -r -p 'peerlend-project number > ' project_number
+read -rs -p 'Firebase Web API key > ' web_key
+printf '\n'
+printf '%s' "$web_key" | FIREBASE_PROJECT_NUMBER="$project_number" node tool/verify_render.js --create-fixtures --consent
+unset web_key project_number
 ```
+
+Look for 403 with consent off, a successful Firestore read, 403 for the unrelated account, and 200 with AI-selected wording. A 503 is a fallback, not proof of a working provider. For a separate device check, let the service idle, then tap **Preview repayment** in the production app. If the eight-second timeout expires, tap **Retry preview** once the service has started. The automated preview test simulates this timeout. It does not measure a live cold start.
 
 ## Local verification and Android handoff
 

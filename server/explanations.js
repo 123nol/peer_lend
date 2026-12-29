@@ -1,46 +1,71 @@
 const {calculateRepayment} = require('./repayment');
 
-const instruction = 'You write a short educational note beside a loan calculator. Use only plain English words. Never write numbers, amounts in words, currencies, formulas or advice. Explain the concepts, not the values. Write exactly two sentences. Start the first with "Simple interest" and describe how the original amount, annual rate and time borrowed affect interest. Start the second with "The final payment" and explain why it includes any rounding remainder so payments match the total. Return only those sentences.';
+// The calculator determines which statements are true for this loan. Let
+// the model choose emphasis and wording, never the facts or any amounts.
+function wordingFor({principalMinor, annualRateBps, totalMinor, installmentsMinor}) {
+  let interest;
+  if (annualRateBps === 0) {
+    interest = [
+      'There is no interest because the annual rate is zero.',
+      'At a zero rate, the total repayment equals the amount borrowed.',
+    ];
+  } else if (totalMinor === principalMinor) {
+    interest = [
+      'The interest rounds to zero for this amount, rate and term.',
+      'After rounding, the interest is too small to change the total repayment.',
+    ];
+  } else {
+    interest = [
+      'Simple interest uses the original amount, the annual rate and the time borrowed.',
+      'Interest is charged on the original amount for the length of the loan.',
+      'A longer term means more time for simple interest to build up on the original amount.',
+    ];
+  }
 
-// Keep figures in the calculator panels. Accept only short explanations using
-// loan vocabulary. Anything outside it triggers the local explanation.
-const vocabulary = new Set(`
-  a an the and as at by for from in of on over to with across during if which it its this
-  that any each all is are was were be being has have can may simple interest original
-  initial borrowed amount loan principal sum annual yearly rate percentage term duration
-  length time period months based calculated computed charged determined applied applies
-  depends uses using how long lasts runs money lent years year total repayment repaid
-  monthly payment payments instalment instalments installment installments split divided
-  evenly equal same into shares rounding rounded round rounds remainder difference
-  differences small slightly higher larger more extra minor units cents cent birr final last
-  includes included covers accounts absorbs added adds adjusted adjusts adjustment ensure
-  ensures match matches add up exact exactly due because so correct remaining balance
-  schedule scheduled division reflect reflects goes toward make sure receive receives placed
-  resulting smaller vary varies part whole distributed include account amounts totals
-  accounted taken out made spread between keeps consistent month fixed when divide divisible
-  does fit figure agreed equals originally depending affects affect increases longer greater
-  grows adding meaning rates result cost leftover full after share shared
-`.trim().split(/\s+/));
+  let schedule;
+  if (installmentsMinor.length === 1) {
+    schedule = [
+      'The full amount is due in a single payment.',
+      'The schedule shows one payment for the full repayment amount.',
+    ];
+  } else if (installmentsMinor.at(-1) === installmentsMinor[0]) {
+    schedule = [
+      'The total divides evenly, so every monthly payment is the same.',
+      'All monthly payments are equal, including the final payment.',
+    ];
+  } else {
+    schedule = [
+      'The final payment includes the rounding remainder so the payments add up to the total.',
+      'The last payment is larger because the total does not divide evenly across the months.',
+    ];
+  }
+  return {interest, schedule};
+}
 
-function readExplanation(choice) {
+function instruction({interest, schedule}) {
+  return [
+    'Help a student understand this fictional ETB loan. Choose the clearest explanation for these terms.',
+    'Copy one interest sentence and one payment sentence exactly, in that order.',
+    'Separate them with a space. Return only those two sentences without quotes, labels, numbers or advice.',
+    'Interest sentences', ...interest, 'Payment sentences', ...schedule,
+  ].join('\n');
+}
+
+function readExplanation(choice, {interest, schedule}) {
   const message = choice?.message;
   const text = message?.content;
   if (choice?.finish_reason !== 'stop' || message?.refusal ||
       typeof text !== 'string' || text.length > 460) {
     throw new Error('No usable explanation.');
   }
-  // Rounding reconciles the payments with the total. It never changes interest.
-  const parts = /^([a-z ,]+)\. ([a-z ,]+)\.$/i.exec(text);
-  if (!parts || !/\bsimple interest\b/i.test(parts[1]) ||
-      !/\b(amount|principal)\b/i.test(parts[1]) ||
-      !/\b(last|final)\b/i.test(parts[2]) ||
-      !/\b(payment|instalments?|installments?)\b/i.test(parts[2]) ||
-      !/\brounding\b/i.test(parts[2]) ||
-      /\b(interest|rates?|principal)\b/i.test(parts[2]) ||
-      !text.toLowerCase().match(/[a-z]+/g).every(word => vocabulary.has(word))) {
-    throw new Error('No usable explanation.');
+  const selected = text.trim().replace(/\s+/g, ' ');
+  for (const first of interest) {
+    for (const second of schedule) {
+      const explanation = first + ' ' + second;
+      if (selected === explanation) return explanation;
+    }
   }
-  return text;
+  throw new Error('Explanation did not match the calculated terms.');
 }
 
 function createExplanationProvider(env, request = fetch) {
@@ -53,6 +78,7 @@ function createExplanationProvider(env, request = fetch) {
   }
 
   return async terms => {
+    const wording = wordingFor(terms);
     const response = await request(url, {
       method: 'POST',
       redirect: 'error',
@@ -61,14 +87,14 @@ function createExplanationProvider(env, request = fetch) {
       body: JSON.stringify({
         model,
         messages: [
-          {role: 'system', content: instruction},
+          {role: 'system', content: instruction(wording)},
           {role: 'user', content: JSON.stringify(terms)},
         ],
         max_tokens: 140,
       }),
     });
     if (!response.ok) throw new Error('Provider unavailable.');
-    return readExplanation((await response.json())?.choices?.[0]);
+    return readExplanation((await response.json())?.choices?.[0], wording);
   };
 }
 

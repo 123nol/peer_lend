@@ -9,8 +9,9 @@ const env = {
 };
 const terms = {principalMinor: 100000, annualRateBps: 1200, months: 3};
 const input = {...terms, consent: true};
-const prose = 'Simple interest uses the original amount and the annual rate. ' +
-  'The final payment includes the rounding remainder.';
+const interest = 'Simple interest uses the original amount, the annual rate and the time borrowed.';
+const rounding = 'The final payment includes the rounding remainder so the payments add up to the total.';
+const prose = interest + ' ' + rounding;
 
 function completion(content, refusal = null, finish_reason = 'stop') {
   return Response.json({choices: [{message: {content, refusal}, finish_reason}]});
@@ -67,8 +68,39 @@ test('errors, refusals, invented numbers and advice return a generic fallback si
 });
 
 test('rounding reconciles payments with the total and cannot change interest', async () => {
-  const wrong = 'Simple interest uses the original amount and the annual rate. ' +
+  const wrong = interest + ' ' +
     'The final payment includes rounding so the total interest matches the calculated amount.';
   const provider = createExplanationProvider(env, () => completion(wrong));
   assert.equal((await handleExplanation(input, provider)).status, 503);
+});
+
+test('a reversed interest claim selects the local fallback even with a correct schedule', async () => {
+  const wrong = 'Simple interest grows as the annual rate is smaller for the same principal. ' + rounding;
+  const provider = createExplanationProvider(env, () => completion(wrong));
+  assert.deepEqual(await handleExplanation(input, provider),
+    {status: 503, body: {error: 'explanation_unavailable'}});
+});
+
+test('accepts only statements supported by the specific calculator result', async () => {
+  const noInterest = 'There is no interest because the annual rate is zero.';
+  const equal = 'The total divides evenly, so every monthly payment is the same.';
+  const single = 'The full amount is due in a single payment.';
+  const rounded = 'The interest rounds to zero for this amount, rate and term.';
+  const examples = [
+    [{...input, annualRateBps: 0, months: 2}, noInterest, equal],
+    [{...input, annualRateBps: 1, principalMinor: 100, months: 1}, rounded, single],
+    [{...input, months: 1}, interest, single],
+    [{...input, months: 2}, interest, equal],
+    [input, interest, rounding],
+  ];
+
+  for (const [terms, first, second] of examples) {
+    const send = text => handleExplanation(terms, createExplanationProvider(env, () => completion(text)));
+    const result = await send(first + '\n' + second);
+    assert.deepEqual(result, {status: 200, body: {source: 'ai', explanation: first + ' ' + second}});
+    const wrongPayment = second === rounding ? equal : rounding;
+    assert.equal((await send(first + ' ' + wrongPayment)).status, 503);
+    const wrongRate = first === noInterest ? rounded : noInterest;
+    assert.equal((await send(wrongRate + ' ' + second)).status, 503);
+  }
 });
