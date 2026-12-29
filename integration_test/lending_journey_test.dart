@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +34,12 @@ void main() {
   });
 
   testWidgets('S2 validates and publishes a lender offer', (tester) async {
-    await _start(tester, email: _lenderEmail);
+    final previewRequests = <http.Request>[];
+    await _start(
+      tester,
+      email: _lenderEmail,
+      onPreviewRequest: previewRequests.add,
+    );
     await _tap(tester, 'Offers');
     await _tap(tester, 'Create offer');
     await _enter(tester, 'Principal amount (ETB)', '0');
@@ -50,6 +57,12 @@ void main() {
     for (var frame = 0; frame < 12 && total.evaluate().isEmpty; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    expect(previewRequests, hasLength(1));
+    expect(jsonDecode(previewRequests.single.body), {
+      'principalMinor': 100000,
+      'annualRateBps': 1200,
+      'months': 3,
+    });
     expect(total, findsOneWidget);
     await _tap(tester, 'Publish offer');
     expect(find.text('A closer look.'), findsOneWidget);
@@ -113,18 +126,23 @@ void main() {
   });
 }
 
-Future<ProviderContainer> _start(WidgetTester tester, {String? email}) async {
+Future<ProviderContainer> _start(
+  WidgetTester tester, {
+  String? email,
+  void Function(http.Request)? onPreviewRequest,
+}) async {
   tester.testTextInput.register();
   addTearDown(tester.testTextInput.unregister);
   final app = ProviderContainer(
     overrides: [
       repaymentPreviewRepositoryProvider.overrideWith((ref) {
-        final client = MockClient(
-          (_) async => http.Response(
+        final client = MockClient((request) async {
+          onPreviewRequest?.call(request);
+          return http.Response(
             '{"totalMinor":103000,"installmentsMinor":[34333,34333,34334]}',
             200,
-          ),
-        );
+          );
+        });
         ref.onDispose(client.close);
         return HttpRepaymentPreviewRepository(
           client,
