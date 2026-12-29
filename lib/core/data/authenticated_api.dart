@@ -43,8 +43,9 @@ class AuthenticatedApi {
 
   Future<Map<String, dynamic>> post(
     List<String> path,
-    Map<String, Object> body,
-  ) async {
+    Map<String, Object> body, {
+    bool Function()? canSend,
+  }) async {
     final String? token;
     try {
       token = await loadIdToken().timeout(timeout);
@@ -55,6 +56,10 @@ class AuthenticatedApi {
     }
     if (token == null || token.isEmpty) {
       throw const ApiFailure('Sign in again to continue.', status: 401);
+    }
+    // Consent or the active account can change during token refresh.
+    if (canSend != null && !canSend()) {
+      throw const ApiFailure('Request cancelled.');
     }
     final endpoint = baseUri.replace(
       pathSegments: [

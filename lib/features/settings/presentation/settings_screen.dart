@@ -1,6 +1,7 @@
 import '../../../core/providers/demo_mode.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../explanations/presentation/explanation_consent.dart';
 import 'preferences_controller.dart';
 import 'save_preferences.dart';
 
@@ -51,15 +52,7 @@ class SettingsScreen extends ConsumerWidget {
                 onChanged: (v) => savePreferences(context, ref, reminders: v),
               ),
               const Divider(),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Example explanations'),
-                subtitle: const Text(
-                  'Allow the local explanation preview for fictional terms.',
-                ),
-                value: preferences.aiConsent,
-                onChanged: (v) => savePreferences(context, ref, aiConsent: v),
-              ),
+              const ExplanationConsent(),
             ],
           ),
         ),
@@ -103,7 +96,7 @@ class SettingsScreen extends ConsumerWidget {
         else
           const Panel(
             child: Text(
-              'Reminder and example-explanation preferences are saved on this device for each account. Demo records are held in memory. No money moves and no receipt photo is saved.',
+              'Reminder and AI preferences are saved on this device for each account. Demo records are held in memory. No money moves and no receipt photo is saved.',
             ),
           ),
         const SizedBox(height: 24),
