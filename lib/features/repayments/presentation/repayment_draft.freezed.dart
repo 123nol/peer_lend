@@ -211,7 +211,7 @@ return $default(_that.instalmentId,_that.amount,_that.paymentDate,_that.note,_th
 
 class _RepaymentDraft implements RepaymentDraft {
   const _RepaymentDraft({this.instalmentId, this.amount = '', required this.paymentDate, this.note = '', this.hasDemoReceipt = false});
-
+  
 
 @override final  String? instalmentId;
 @override@JsonKey() final  String amount;

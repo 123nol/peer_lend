@@ -1,0 +1,115 @@
+name: PeerLend checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: [final]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: Flutter analysis, coverage and integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Check generated files are up to date
+        run: |
+          dart run build_runner build -d
+          git diff -- '*.g.dart' '*.freezed.dart'
+          if [ -n "$(git status --porcelain --untracked-files=all -- '*.g.dart' '*.freezed.dart')" ]; then
+            echo "::error::Generated files are out of date. Run: dart run build_runner build -d"
+            exit 1
+          fi
+      - name: Check handwritten Dart formatting
+        run: |
+          git ls-files -z -- '*.dart' ':(exclude)*.g.dart' ':(exclude)*.freezed.dart' |
+            xargs -0 -r dart format --output=none --set-exit-if-changed || {
+              echo "::error::Handwritten Dart files need formatting. Run: dart format on the listed files."
+              exit 1
+            }
+      - name: Analyze
+        run: flutter analyze --fatal-infos --no-pub
+      # Golden files are checked by the team on the reference machine before
+      # merging, rather than compared across runner platforms (Lab 12 option 2).
+      - name: Run unit and widget tests
+        run: flutter test --no-pub --coverage --reporter expanded -x golden
+      - name: Check line coverage (excluding generated files)
+        run: bash tool/check_line_coverage.sh
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: flutter-line-coverage
+          path: coverage/lcov.filtered.info
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          install-chromedriver: true
+      - name: Run the Flutter browser integration suite
+        env:
+          CHROME_EXECUTABLE: ${{ steps.chrome.outputs.chrome-path }}
+          CHROMEDRIVER_EXECUTABLE: ${{ steps.chrome.outputs.chromedriver-path }}
+        run: bash tool/run_web_integration.sh --web-browser-flag=--no-sandbox
+
+  backend:
+    name: Node API and Firestore rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.24.0'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '25'
+      - name: Install locked server dependencies
+        run: npm --prefix server ci
+      - name: Run Node unit tests
+        run: npm --prefix server test
+      - name: Install the Firebase CLI
+        run: npm install --global firebase-tools@16.0.1
+      - name: Run API integration and Firestore rules tests
+        run: bash tool/run_backend_integration.sh
+
+
+  build:
+    name: Build Android debug APK
+    needs: [flutter, backend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Build debug APK
+        run: flutter build apk --debug --no-pub
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error

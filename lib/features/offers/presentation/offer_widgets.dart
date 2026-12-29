@@ -53,21 +53,33 @@ class SchedulePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amounts = RepaymentCalculator.schedule(terms);
+    final largeText = MediaQuery.textScalerOf(context).scale(12) > 18;
     return Panel(
       child: Column(
         children: [
           for (var i = 0; i < amounts.length; i++)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  Expanded(child: Text('Month ${i + 1}')),
-                  Text(
-                    money(amounts[i]),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
+              child: largeText
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('Month ${i + 1}'),
+                        Text(
+                          money(amounts[i]),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: Text('Month ${i + 1}')),
+                        Text(
+                          money(amounts[i]),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
             ),
         ],
       ),
