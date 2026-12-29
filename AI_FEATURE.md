@@ -36,7 +36,9 @@ API=https://peerlend-api.onrender.com
 node tool/verify_render.js
 ```
 
-Yonas reported Render commit `c329ad5` live on December 29, 2026. His HTTPS checks returned 200 for health in 1.71 seconds, 200 for the preview with total 103000 and instalments [34333, 34333, 34334], 400 for zero months and 401 for an unauthenticated offer. Those checks do not establish authenticated behavior or the status of a later build.
+Render deployment commit: `18207c7` (December 29, 2026). Confirm `18207c7` is Live in Render Events before recording new hosted results. Run `node tool/verify_render.js` to confirm 200 for health, 200 for the preview with total 103000 and instalments [34333, 34333, 34334], 400 for zero months and 401 for an unauthenticated offer. Those public checks do not establish authenticated behavior.
+
+Hosted AI test result: **Pending** — Yonatan will record the authenticated `--create-fixtures --consent` result here once completed (expecting 403 with consent off, a successful Firestore offer read, 403 for the unrelated account, and 200 with `source: "ai"` and approved wording).
 
 ### Optional live account checks
 

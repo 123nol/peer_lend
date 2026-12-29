@@ -84,5 +84,29 @@ Milestone 2 date signed: 12/22/2026
 | Tool | Member requesting assistance | AI-use level | What the tool produced and how it was checked |
 |---|---|---|---|
 | OpenAI Codex | Nolawi Assefa | 3 · Draft and verify | Drafted the [Firebase Auth tests](test/data/firebase_auth_repository_test.dart), [Firestore read tests](test/data/firestore_lending_reads_test.dart), and [HTTP repayment preview tests](test/data/http_repayment_preview_repository_test.dart) using fictional fixtures. Declared the existing FlutterFire platform interface as a direct development dependency in `pubspec.yaml` and `pubspec.lock`. Verified the tests on Flutter 3.47.7 with a clean analyzer run and 68 passing tests at 86.2% line coverage. |
+| OpenAI Codex | Yonas Ayele Tola | 1 · Explain only | Used for deployment advice only (Render web service configuration, environment setup, and hosted verification guidance) for branch `feature/production-api-explanations`. All backend, AI explanation, Flutter client, test, and documentation changes were written by Yonas without code generation. Verified locally with `npm --prefix server test` (26/26 passing on Node v24.18.0); see Verification below. |
 
 The initial Firestore test doubles implemented SDK types marked sealed, which the analyzer flagged. Codex moved those doubles to the FlutterFire platform interface and reran the full suite. The Auth test now reads the session stream with a stream iterator after its initial matcher failed on the nullable session event.
+
+### Verification (production API and explanations)
+
+- **Node unit tests (`npm --prefix server test`, Node v24.18.0):** 26/26 passed (0 failed, 0 skipped), including 4 tests in `server/production.test.js` and 6 tests in `server/explanations.test.js` covering native-only production config, Auth/Firestore startup probes, consent/field validation, minimal payload sent to the model, HTTPS-only provider config, rounding/interest separation, reversed-claim rejection, and fallback handling.
+- **Flutter and emulator checks:** `flutter analyze --fatal-infos`, `flutter test --coverage`, and `bash tool/run_backend_integration.sh` were not re-run in this documentation-update environment (`flutter` is not installed here). Confirm green results locally or in CI for commit `18207c7` before submission.
+- **Hosted verification:** Earlier public HTTPS checks on the previous Render deployment (`c329ad5`, December 29, 2026) returned 200 for `/health` (1.71s), 200 for `/repayment-preview` (`totalMinor: 103000`, `installmentsMinor: [34333, 34333, 34334]`), 400 for zero months, and 401 for unauthenticated `POST /offers`. Re-verification on commit `18207c7` and Yonatan's authenticated hosted AI test (`node tool/verify_render.js --create-fixtures --consent`) are **pending**; see [`AI_FEATURE.md`](AI_FEATURE.md).
+
+### Tasks done without an assistant / credentials kept out of AI
+
+- Implemented all backend, AI explanation, Flutter client, test, and documentation changes on branch `feature/production-api-explanations` (commits `e597fb1`, `c329ad5`, and `18207c7`):
+  - Production startup, env/secret-path checks, no-Origin enforcement, and Auth/Firestore startup probes in [`server/production.js`](server/production.js), [`server/index.js`](server/index.js), [`server/package.json`](server/package.json), [`server/.gitignore`](server/.gitignore), and [`server/production.test.js`](server/production.test.js).
+  - Consent-gated `POST /explanations` with calculator-grounded sentence pairs, HTTPS-only provider config, 7-second timeout, and generic 503 fallback in [`server/explanations.js`](server/explanations.js) and [`server/explanations.test.js`](server/explanations.test.js).
+  - Flutter HTTP explanation client, per-account consent gating, withdrawal handling, and UI attribution (replacing `fake_explanation_service.dart`) in [`lib/core/data/authenticated_api.dart`](lib/core/data/authenticated_api.dart), [`lib/features/explanations/`](lib/features/explanations/), [`lib/features/settings/data/local_preferences_repository.dart`](lib/features/settings/data/local_preferences_repository.dart), [`lib/features/settings/presentation/settings_screen.dart`](lib/features/settings/presentation/settings_screen.dart), and [`test/data/explanation_test.dart`](test/data/explanation_test.dart).
+  - Repayment preview cold-start timeout retry in [`lib/features/offers/presentation/offer_form_screen.dart`](lib/features/offers/presentation/offer_form_screen.dart) and [`test/repayment_preview_test.dart`](test/repayment_preview_test.dart).
+  - Hosted verification script and documentation in [`tool/verify_render.js`](tool/verify_render.js) and [`AI_FEATURE.md`](AI_FEATURE.md).
+  - Iterative tightening of explanation grounding across `e597fb1` → `c329ad5` → `18207c7` (separating rounding from interest and switching to calculator-selected exact sentence pairs).
+- Managed Render secret mounting (`firebase-admin.json`) and provider credentials (`LLM_ENDPOINT`, `LLM_MODEL`, `LLM_API_KEY`) outside the repository and APK. Only fictional loan terms (e.g., 1,000 ETB, 12%, 3 months) and mock `@example.test` records are used in tests and verification.
+
+### Final submission individual declaration (pending review and signature)
+
+| Name | I wrote or reviewed and can explain these files | I entered no passwords, keys or personal data into an AI tool (yes / no) | Signature |
+|---|---|---|---|
+| Yonas Ayele Tola | `server/production.js`, `server/index.js`, `server/explanations.js`, `server/production.test.js`, `server/explanations.test.js`, `tool/verify_render.js`, `lib/core/data/authenticated_api.dart`, `lib/features/explanations/`, `lib/features/offers/presentation/offer_form_screen.dart`, `lib/features/settings/`, `test/data/explanation_test.dart`, `test/repayment_preview_test.dart`, `AI_FEATURE.md`. | | |
