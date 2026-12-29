@@ -75,4 +75,11 @@ GCLOUD_PROJECT=demo-peer-lend FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm --prefix server start
 ```
 
-Sitotaw's production Android entry point must use **peerlend-project** Auth and Firestore and provide the authenticated API and base URI overrides from `lib/main.dart`. Pass `--dart-define=PEERLEND_API_URL="$API"` when building that entry point. The default entry point on this branch connects to emulators even when the API URL is supplied. Its CI debug APK is for testing only. Yonatan can verify participant denial, opt-in, withdrawal and offline behavior on the team device. Nolawi can match the Render commit, APK build and green checks before coordinating release.
+The production Android flavour uses the shared bootstrap in `lib/main.dart`,
+registered `peerlend-project` Android client options and the Render HTTPS base
+URL. See the [Android setup and signing steps](README.md#android-development-and-production).
+The development flavour and its CI debug build remain emulator-backed. Yonatan
+can verify participant denial, opt-in, withdrawal and offline behavior on the
+team device. Nolawi can match the deployed Render commit, signed APK build and
+exact final-tag checks before coordinating release. The Android wiring does not
+establish that the hosted AI provider or physical-device flow works.

@@ -74,3 +74,13 @@ The Node suite passed 16 tests. The Auth and Firestore emulator suite passed thr
 The fresh-clone setup check ran on WSL with Flutter 3.47.7, Node 24.24.0, Java 25, and Firebase CLI 16.0.1. Dependency installation and the Drift worker build succeeded. The SQLite browser asset download timed out, so the check used a previously downloaded copy verified against the pinned SHA-256. The compiled Flutter web build ran in Chrome with separate Auth and Firestore emulators on alternate loopback ports, following the [README](README.md) fallback. A fictional account registered through the Auth emulator, saw the expected 1,030 ETB repayment preview through the REST service, and published an offer to the Firestore emulator.
 
 In the earlier integration walkthrough, Chrome displayed the live loan and confirmed balance. After a browser restart with Firestore blocked, the same profile and origin showed the dated Drift snapshot without repayment controls. After explicit sign-out and a new sign-in while Firestore was still unavailable, the saved copy could no longer be opened.
+
+## Final Android production wiring
+
+The Android build defines development and production flavours with separate
+application IDs. The development flavour retains the emulators; production
+requires the team's registered Android Firebase client, uses the existing
+`peerlend-project` and the Render HTTPS endpoint, and disables cleartext
+traffic. The README includes the build/verification commands. The release
+keystore and actual Firebase client configuration are not committed. Production
+signing, physical-device acceptance and the final tag remain to be verified.

@@ -44,6 +44,8 @@ jobs:
         run: flutter analyze --fatal-infos --no-pub
       # Golden files are checked by the team on the reference machine before
       # merging, rather than compared across runner platforms (Lab 12 option 2).
+      - name: Test Android client configuration helper
+        run: python3 -m unittest discover -s tool -p test_production_firebase_config.py
       - name: Run unit and widget tests
         run: flutter test --no-pub --coverage --reporter expanded -x golden
       - name: Check line coverage (excluding generated files)
@@ -107,9 +109,9 @@ jobs:
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
       - name: Build debug APK
-        run: flutter build apk --debug --no-pub
+        run: flutter build apk --flavor development --debug --no-pub
       - uses: actions/upload-artifact@v6
         with:
-          name: app-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: app-development-debug
+          path: build/app/outputs/flutter-apk/app-development-debug.apk
           if-no-files-found: error

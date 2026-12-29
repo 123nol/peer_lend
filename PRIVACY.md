@@ -20,4 +20,25 @@ Reminder and example-explanation preferences, and a read-only copy of loan balan
 
 | Android permission | Purpose | Data access |
 |---|---|---|
-| `android.permission.INTERNET` in debug and profile manifests | Connect to the development API and emulators | Network access. No device data permission is granted. |
+| `android.permission.INTERNET` in the main manifest | Connect to Firebase and the REST API | Network access. No device data permission is granted. |
+
+## Production Android data flows
+
+The production flavour is configured for Firebase Auth and Cloud Firestore in
+`peerlend-project` and the Render HTTPS service. This describes the configured
+paths, not a completed device test. The development data flows above remain
+emulator-only. Use fictional accounts and records on either flavour. Production
+uses HTTPS and forbids cleartext HTTP. See [AI_FEATURE.md](AI_FEATURE.md) for
+the separately consented explanation service and provider failure handling.
+
+| Data | Production destination | Purpose / access | Optional | Deletion |
+|---|---|---|---|---|
+| Display name, email, password | Firebase Auth over TLS | Account creation and authentication; Firebase manages credentials | Required for an account | Team administrator; no in-app account deletion |
+| Firebase ID token | Render REST API over HTTPS | Authenticated commands, participant checks | Required for writes | Sign-out clears client session; service follows Firebase token validity |
+| Offers, requests, schedules, repayment notes and amounts | Cloud Firestore via authenticated API and reads | Lending records; visibility governed by Firestore rules and server participant authorization | Notes optional; records required for the chosen flow | Team administrator; no in-app remote record deletion |
+| Unsaved repayment preview terms | Render REST API over HTTPS | Deterministic calculation; not saved as an offer until publishing | Optional | No offer persisted by preview |
+| Explanation input (calculated terms, not contact details) | Render explanation service and configured AI provider only after consent | Optional explanation; no change to deterministic arithmetic | Optional; consent can be withdrawn | Review provider retention with the team before distributing |
+
+The local account-scoped cache and preferences remain isolated by Android app
+ID across development and production. No Firebase Admin key, AI provider key or
+release keystore belongs in the app or repository.

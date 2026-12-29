@@ -3,10 +3,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/config/app_configuration.dart';
 import 'core/data/authenticated_api.dart';
 import 'core/data/firestore_lending_reads.dart';
 import 'core/providers/lending_providers.dart';
@@ -21,35 +23,67 @@ import 'features/settings/presentation/preferences_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  const projectId = 'demo-peer-lend';
-  final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-      ? '10.0.2.2'
-      : '127.0.0.1';
-  final app = await Firebase.initializeApp(demoProjectId: projectId);
+  final AppConfiguration config;
+  try {
+    config = AppConfiguration.resolve(
+      flavor: appFlavor,
+      isAndroid: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+    );
+  } on FormatException catch (error) {
+    runApp(
+      MaterialApp(
+        home: Scaffold(body: Center(child: Text(error.message))),
+      ),
+    );
+    return;
+  }
+  final FirebaseApp app;
+  try {
+    app = await (config.usesEmulators
+        ? Firebase.initializeApp(demoProjectId: config.projectId)
+        : Firebase.initializeApp(options: config.firebaseOptions));
+  } on FirebaseException {
+    runApp(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Text(
+              'Could not initialize Firebase. Check the app configuration and restart.',
+            ),
+          ),
+        ),
+      ),
+    );
+    return;
+  }
   final auth = FirebaseAuth.instanceFor(app: app);
   final firestore = FirebaseFirestore.instanceFor(app: app);
   firestore.settings = const Settings(persistenceEnabled: false);
-  const authHost = String.fromEnvironment('FIREBASE_AUTH_HOST');
-  const authPort = int.fromEnvironment(
-    'FIREBASE_AUTH_PORT',
-    defaultValue: 9099,
-  );
-  const firestoreHost = String.fromEnvironment('FIRESTORE_HOST');
-  const firestorePort = int.fromEnvironment(
-    'FIRESTORE_PORT',
-    defaultValue: 8080,
-  );
-  await auth.useAuthEmulator(authHost.isEmpty ? host : authHost, authPort);
-  firestore.useFirestoreEmulator(
-    firestoreHost.isEmpty ? host : firestoreHost,
-    firestorePort,
-  );
+  if (config.usesEmulators) {
+    const authHost = String.fromEnvironment('FIREBASE_AUTH_HOST');
+    const authPort = int.fromEnvironment(
+      'FIREBASE_AUTH_PORT',
+      defaultValue: 9099,
+    );
+    const firestoreHost = String.fromEnvironment('FIRESTORE_HOST');
+    const firestorePort = int.fromEnvironment(
+      'FIRESTORE_PORT',
+      defaultValue: 8080,
+    );
+    await auth.useAuthEmulator(
+      authHost.isEmpty ? config.emulatorHost : authHost,
+      authPort,
+    );
+    firestore.useFirestoreEmulator(
+      firestoreHost.isEmpty ? config.emulatorHost : firestoreHost,
+      firestorePort,
+    );
+  }
 
   final repository = FirebaseAuthRepository(auth);
   final reads = FirestoreLendingReads(firestore);
   final storage = await SharedPreferences.getInstance();
-  const apiUrl = String.fromEnvironment('PEERLEND_API_URL');
-  final baseUri = Uri.parse(apiUrl.isEmpty ? 'http://$host:8081' : apiUrl);
+  final baseUri = config.apiUri;
   runApp(
     ProviderScope(
       overrides: [
@@ -75,7 +109,7 @@ Future<void> main() async {
           const Duration(seconds: 15),
         ),
         preferencesRepositoryProvider.overrideWithValue(
-          LocalPreferencesRepository(storage, namespace: projectId),
+          LocalPreferencesRepository(storage, namespace: config.projectId),
         ),
       ],
       child: const PeerLendApp(),

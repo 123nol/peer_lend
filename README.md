@@ -74,6 +74,66 @@ python3 -m http.server --bind 127.0.0.1 --directory build/web 8082
 
 Open `http://127.0.0.1:8082` in Chrome. If you run the emulator tests below, use `FIRESTORE_EMULATOR_HOST=127.0.0.1:28782` there too.
 
+## Android development and production
+
+Development uses the existing app ID `com.example.peer_lend` and local Firebase
+emulators. Start Auth, Firestore and the Node server as above, then run:
+
+```sh
+flutter run --flavor development
+flutter build apk --flavor development --debug
+```
+
+The `production` flavour uses the shared `peerlend-project` Firebase Auth and
+Cloud Firestore and the team's `https://peerlend-api.onrender.com` API. It never
+selects emulators, and Android rejects cleartext HTTP in this flavour.
+
+1. Confirm the production application ID with the Firebase project owner. The
+   proposed ID is `com.peerlend.app`; if a different production ID is already
+   registered, set `ORG_GRADLE_PROJECT_peerLendProductionApplicationId` to that
+   ID when building. Register or select the exact Android client in
+   `peerlend-project`, then download its `google-services.json`. Enable email
+   and password Auth and verify the team's published Firestore rules. Do not
+   use web app Firebase options or the server's Admin service account.
+2. Set up the group's intended release keystore using Flutter's [Android
+   signing guide](https://docs.flutter.dev/deployment/android#sign-the-app).
+   Keep the keystore and `android/key.properties` local and backed up securely.
+   `key.properties` must specify `storeFile` (absolute path or relative to
+   `android/`), `storePassword`, `keyAlias` and `keyPassword`. Never commit them.
+3. With Flutter 3.47.7, Python 3 and the Android SDK installed, build from the
+   repository root. The helper reads only the matching Android client options,
+   generates a temporary Dart configuration and invokes the signed release
+   build. Keep the downloaded JSON outside the repository.
+
+```sh
+flutter pub get --enforce-lockfile
+bash tool/build_production_android.sh /absolute/path/to/google-services.json
+```
+
+The expected artifact is `build/app/outputs/flutter-apk/app-production-release.apk`.
+Production builds are rejected without the signing configuration and client
+options. The app fails closed if its Firebase project or API configuration is
+invalid. CI intentionally builds only the development debug APK; do not upload
+that as the production release.
+
+Before distribution, verify the package on the Android SDK toolchain:
+
+```sh
+APK=build/app/outputs/flutter-apk/app-production-release.apk
+apkanalyzer apk summary "$APK"
+apkanalyzer manifest permissions "$APK"
+apkanalyzer manifest debuggable "$APK"
+apksigner verify --print-certs "$APK"
+```
+
+Check the chosen production application ID, INTERNET permission, non-debuggable
+status and the intended release certificate fingerprint. Install the exact
+signed APK on a physical device away from the development host, with fictional
+accounts and the group's approval for cloud fixture writes. Check the complete
+lending flow, including confirmation by the other participant, and the offline
+read-only and consent/refusal paths. Record the tested SHA and APK hash. A
+successful API or emulator test is not a substitute for this phone test.
+
 ## Demo walkthrough
 
 1. Choose **Create an account** and register two fictional accounts with different emails and passwords of at least eight characters. As the lender, open **Offers → Create offer**, enter 1,000 ETB at 12% annual interest over three months, then select **Preview repayment**. The app should show a total of 1,030 ETB. Publish the offer and edit it while it is available.
