@@ -12,7 +12,7 @@ import 'package:peer_lend/main.dart';
 class _FakePreviewRepository implements RepaymentPreviewRepository {
   _FakePreviewRepository([this.response]);
 
-  final Future<RepaymentPreview>? response;
+  Future<RepaymentPreview>? response;
   (int, int, int)? lastRequest;
 
   @override
@@ -64,6 +64,44 @@ void main() {
 
     expect(fake.lastRequest, (100000, 1200, 3));
     expect(find.textContaining(RegExp(r'1,?030\.00')), findsOneWidget);
+  });
+
+  testWidgets('a timed out preview can be retried with the same terms', (
+    tester,
+  ) async {
+    final first = Completer<RepaymentPreview>();
+    final fake = _FakePreviewRepository(first.future);
+    final container = ProviderContainer(
+      overrides: [repaymentPreviewRepositoryProvider.overrideWithValue(fake)],
+    );
+    addTearDown(container.dispose);
+    container.read(authProvider.notifier).signIn('abel@demo.test', 'demo1234');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const PeerLendApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    container.read(routerProvider).go('/offers/new');
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), '1000');
+    await tester.enterText(fields.at(1), '12');
+    final preview = find.text('Preview repayment');
+    await tester.ensureVisible(preview);
+    await tester.tap(preview);
+    await tester.pump();
+    first.completeError(TimeoutException('Service waking up'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('still be starting'), findsOneWidget);
+
+    fake.response = null;
+    fake.lastRequest = null;
+    await tester.tap(find.text('Retry preview'));
+    await tester.pumpAndSettle();
+    expect(fake.lastRequest, (100000, 1200, 3));
+    expect(find.textContaining('1030.00'), findsOneWidget);
   });
 
   testWidgets('editing terms during preview discards the old response', (

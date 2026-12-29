@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/providers/lending_providers.dart';
 import '../../../core/widgets/service_feedback.dart';
 import '../../../core/widgets/ui.dart';
@@ -49,10 +51,22 @@ class _OfferFormScreenState extends ConsumerState<OfferFormScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Total repayment: $total birr')));
-    } catch (_) {
+    } catch (error) {
       if (!mounted || _previewInput != input) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load preview. Try again.')),
+        SnackBar(
+          content: Text(
+            error is TimeoutException
+                ? 'The service may still be starting. Try again in a moment.'
+                : 'Could not load preview. Try again.',
+          ),
+          action: SnackBarAction(
+            label: 'Retry preview',
+            onPressed: () {
+              if (mounted) _loadPreview();
+            },
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _previewing = false);
