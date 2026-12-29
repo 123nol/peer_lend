@@ -107,6 +107,38 @@ class SectionTitle extends StatelessWidget {
   );
 }
 
+/// Keeps status text readable when a user enlarges system text.
+class AccessibleCardHeading extends StatelessWidget {
+  const AccessibleCardHeading({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.status,
+  });
+
+  final Widget leading;
+  final Widget title;
+  final Widget status;
+
+  @override
+  Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(12) > 18;
+    final heading = Row(
+      children: [
+        ExcludeSemantics(child: leading),
+        const SizedBox(width: 12),
+        Expanded(child: title),
+        if (!largeText) status,
+      ],
+    );
+    if (!largeText) return heading;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [heading, const SizedBox(height: 8), status],
+    );
+  }
+}
+
 class StatusPill extends StatelessWidget {
   const StatusPill(this.label, {super.key, this.emphasized = false});
   final String label;
