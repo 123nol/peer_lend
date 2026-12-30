@@ -6,6 +6,7 @@ import '../../features/loans/presentation/loan_detail_screen.dart';
 import '../../features/offers/presentation/offer_detail_screen.dart';
 import '../../features/offers/presentation/offer_form_screen.dart';
 import '../../features/offers/presentation/offer_list_screen.dart';
+import '../../features/reminders/presentation/reminder_status_provider.dart';
 import '../../features/repayments/presentation/repayment_form_screen.dart';
 import '../../features/requests/presentation/requests_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
@@ -14,6 +15,8 @@ import '../widgets/ui.dart';
 import 'auth_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // Keep the reminder reconciler running across all routes, including sign-out.
+  ref.listen(reminderStatusProvider, (_, _) {});
   final refresh = ValueNotifier<int>(0);
   ref.listen(authProvider, (_, next) => refresh.value++);
   final persistent = ref.watch(usesPersistentAuthProvider);

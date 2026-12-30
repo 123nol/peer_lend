@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../loans/data/local/loan_cache_providers.dart';
+import '../../reminders/data/device_reminder_service.dart';
 import '../data/in_memory_auth_repository.dart';
 import '../domain/app_user.dart';
 import '../domain/auth_repository.dart';
@@ -26,7 +27,14 @@ typedef ClearAccountCache = Future<void> Function(String uid);
 
 /// Closes the account reader and clears its cached loans when signing out.
 final clearAccountCacheProvider = Provider<ClearAccountCache>(
-  (ref) => ref.watch(loanCacheSessionsProvider).close,
+  (ref) {
+    final reminders = ref.watch(reminderCoordinatorProvider);
+    final sessions = ref.watch(loanCacheSessionsProvider);
+    return (uid) async {
+      await reminders.clearForSignOut(uid);
+      await sessions.close(uid);
+    };
+  },
 );
 
 final authIdTokenProvider = Provider<Future<String?> Function()>((ref) {

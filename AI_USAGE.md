@@ -86,3 +86,9 @@ Milestone 2 date signed: 12/22/2026
 | OpenAI Codex | Nolawi Assefa | 3 · Draft and verify | Drafted the [Firebase Auth tests](test/data/firebase_auth_repository_test.dart), [Firestore read tests](test/data/firestore_lending_reads_test.dart), and [HTTP repayment preview tests](test/data/http_repayment_preview_repository_test.dart) using fictional fixtures. Declared the existing FlutterFire platform interface as a direct development dependency in `pubspec.yaml` and `pubspec.lock`. Verified the tests on Flutter 3.47.7 with a clean analyzer run and 68 passing tests at 86.2% line coverage. |
 
 The initial Firestore test doubles implemented SDK types marked sealed, which the analyzer flagged. Codex moved those doubles to the FlutterFire platform interface and reran the full suite. The Auth test now reads the session stream with a stream iterator after its initial matcher failed on the nullable session event.
+
+### Final S6 reminder contribution
+
+| Tool | Member requesting assistance | AI-use level | What the tool produced and how it was checked |
+|---|---|---|---|
+| OpenAI Codex | Yonatan Getachew | 3 · Draft and verify | Drafted the Android local-notification channel/receiver, account-scoped reminder reconciliation, Settings permission/fallback, and scheduling/permission/unit and widget tests. Reviewed the existing loan and session models and kept sensitive loan data out of notification content and device scheduling records. CI results and physical Android checks will be recorded separately; no device run is claimed here. |
