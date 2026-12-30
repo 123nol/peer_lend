@@ -23,9 +23,7 @@ final reminderStatusProvider = FutureProvider<ReminderStatus>((ref) {
       );
     }
   }
-  return ref.watch(reminderCoordinatorProvider).reconcile(
-    uid: uid,
-    enabled: enabled,
-    triggerTimes: triggerTimes,
-  );
+  return ref
+      .watch(reminderCoordinatorProvider)
+      .reconcile(uid: uid, enabled: enabled, triggerTimes: triggerTimes);
 });

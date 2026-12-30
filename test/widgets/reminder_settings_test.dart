@@ -10,9 +10,9 @@ void main() {
     tester,
   ) async {
     final service = _DeniedReminders();
-    final container = ProviderContainer(overrides: [
-      reminderServiceProvider.overrideWithValue(service),
-    ]);
+    final container = ProviderContainer(
+      overrides: [reminderServiceProvider.overrideWithValue(service)],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(

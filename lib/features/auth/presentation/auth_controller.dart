@@ -26,16 +26,14 @@ final persistentSessionProvider = StreamProvider<AppUser?>((ref) {
 typedef ClearAccountCache = Future<void> Function(String uid);
 
 /// Closes the account reader and clears its cached loans when signing out.
-final clearAccountCacheProvider = Provider<ClearAccountCache>(
-  (ref) {
-    final reminders = ref.watch(reminderCoordinatorProvider);
-    final sessions = ref.watch(loanCacheSessionsProvider);
-    return (uid) async {
-      await reminders.clearForSignOut(uid);
-      await sessions.close(uid);
-    };
-  },
-);
+final clearAccountCacheProvider = Provider<ClearAccountCache>((ref) {
+  final reminders = ref.watch(reminderCoordinatorProvider);
+  final sessions = ref.watch(loanCacheSessionsProvider);
+  return (uid) async {
+    await reminders.clearForSignOut(uid);
+    await sessions.close(uid);
+  };
+});
 
 final authIdTokenProvider = Provider<Future<String?> Function()>((ref) {
   final repository = ref.watch(authRepositoryProvider);

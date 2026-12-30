@@ -134,10 +134,8 @@ class _ReminderSwitchState extends ConsumerState<_ReminderSwitch> {
         : switch (status) {
             ReminderStatus.scheduled =>
               'Android reminders are enabled for unpaid due dates.',
-            ReminderStatus.denied =>
-              'Notifications are blocked. Check Android notification settings or turn reminders off and on to retry. Due dates remain visible in your loans.',
-            ReminderStatus.unavailable =>
-              'Device reminders are unavailable here. Check due dates in your loans.',
+            ReminderStatus.denied => 'Notifications are blocked. Check Android notification settings or turn reminders off and on to retry. Due dates remain visible in your loans.',
+            ReminderStatus.unavailable => 'Device reminders are unavailable here. Check due dates in your loans.',
             _ => 'Waiting for the current loan schedule. Due dates remain visible in your loans.',
           };
     return SwitchListTile(

@@ -24,8 +24,11 @@ List<DateTime> repaymentReminderTimes({
     if (uid != loan.borrowerId && uid != loan.lenderId) continue;
     for (final item in loan.instalments) {
       final paid = snapshot.repayments
-          .where((r) => r.instalmentId == item.id &&
-              r.status == ConfirmationStatus.confirmed)
+          .where(
+            (r) =>
+                r.instalmentId == item.id &&
+                r.status == ConfirmationStatus.confirmed,
+          )
           .fold(0, (total, r) => total + r.amountMinor);
       if (paid >= item.amountMinor) {
         continue;
