@@ -84,3 +84,65 @@ requires the team's registered Android Firebase client, uses the existing
 traffic. The README includes the build/verification commands. The release
 keystore and actual Firebase client configuration are not committed. Production
 signing, physical-device acceptance and the final tag remain to be verified.
+
+# Final milestone · PeerLend (30 December 2026)
+
+## Integrated implementation and evidence
+
+The merged code baseline is [`3604664`](https://github.com/123nol/peer_lend/commit/360466412cccb61cad4e5b77c9807f5e972e6533). S1–S5 lending and account-scoped offline reads, S6 local inexact reminders, S7 private optional receipt capture, and S8 consent-gated explanation interface/fallback are integrated. S8 real hosted AI success is still not established: the 30 December authenticated retest got 503 with consent enabled. S6 real delivery and S7 signed-device camera tests are tracked separately. The team reported a signed production build from this code baseline, transferred to Yonatan; the APK and real observations are not independently verified in this report. No final tag or signed release attachment was verified at 23:35 EAT. See [RELEASE](RELEASE.md), [ACCESSIBILITY](ACCESSIBILITY.md), [USER_TEST](USER_TEST.md), [AI_FEATURE](AI_FEATURE.md) and [PRIVACY](PRIVACY.md).
+
+## Final member contributions and actual recorded reviews
+
+| Member | Authored merged PRs (final stage) | Actual review evidence on another member's PR |
+|---|---|---|
+| Nolawi Assefa | [#12 adapter tests](https://github.com/123nol/peer_lend/pull/12), [#13 CI/integration](https://github.com/123nol/peer_lend/pull/13), [#14 accessibility](https://github.com/123nol/peer_lend/pull/14) | [#15 review comment](https://github.com/123nol/peer_lend/pull/15#issuecomment-8180724191); [#17 approval](https://github.com/123nol/peer_lend/pull/17#pullrequestreview-6558960592) |
+| Yonas Ayele | [#15 hosted API & explanation](https://github.com/123nol/peer_lend/pull/15) | [#12 approval](https://github.com/123nol/peer_lend/pull/12#pullrequestreview-6477524879); [#13 review](https://github.com/123nol/peer_lend/pull/13#pullrequestreview-6520776811) |
+| Sitotaw Ashagre | [#16 production Android & receipt camera](https://github.com/123nol/peer_lend/pull/16) | No review submission on another final-stage PR was verified in #12–#17; add genuine evidence if separately performed. |
+| Yonatan Getachew | [#17 repayment reminders & evidence](https://github.com/123nol/peer_lend/pull/17) | [#16 approval](https://github.com/123nol/peer_lend/pull/16#pullrequestreview-6565242621); [#15 hosted verification comment](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429) |
+
+[PR #18](https://github.com/123nol/peer_lend/pull/18) is an additional documentation-only PR, not counted as merged at the time of this record. Review and authorship attribution follows recorded GitHub evidence; a planned reviewer is not counted as a review. Each member should confirm their actual AI-use description in [AI_USAGE.md](AI_USAGE.md), including generated code retained, changes and verification. No new personal signature or declaration is claimed here.
+
+## Exact baseline checks
+
+[Main run 52826978676](https://github.com/123nol/peer_lend/actions/runs/52826978676), Flutter analysis/coverage job 163526731176 (on `3604664`):
+
+```text
+$ flutter pub get --enforce-lockfile
+Got dependencies!
+$ flutter analyze --fatal-infos --no-pub
+No issues found! (ran in 8.5s)
+$ flutter test --no-pub --coverage --reporter expanded -x golden
+00:28 +119: All tests passed!
+$ bash tool/check_line_coverage.sh
+2208 of 2542 handwritten lines covered (86.9%)
+```
+
+The CI command uses locked dependencies and excludes golden tests on the runner; do not misrepresent this excerpt as a separate unrestricted local `flutter test --coverage` run. All five Android configuration helper tests passed; Chrome browser integration passed the S1–S5 story flow. Node API and Firestore rules job 163526730465 passed 26 Node tests and three emulator tests; development Android debug APK job 163528342084 passed. The only CI APK artifact is [development-debug](https://github.com/123nol/peer_lend/actions/runs/52826978676/artifacts/18272199621); not the signed release. Signed build evidence and final-tag workflow must be verified against the chosen release revision.
+
+The fresh hosted public and consent retest is recorded in [AI_FEATURE.md](AI_FEATURE.md): public HTTP 200/200/400/401; authenticated consent-off 403 and consent-on 503. Separately the previous Dec 29 [real backend smoke](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429) verified fictional account authorization, offer, request, confirmation and an unrelated user 403. These are backend tests, not human usability or Android acceptance.
+
+## Provisional rubric self-score (before final device evidence/tag)
+
+[Course final rubric](https://github.com/betsegawlemma/mobile-application-development-course/blob/main/project/rubric.md): levels are conjunctive, level / 4 × area points. The following is a conservative **working estimate, not an awarded or verified final score**. Higher levels should not be claimed without their missing requirements; where a partial implementation falls between literal descriptions, the lower proposed level is used for planning. Re-score once actual final tag, screenshots and device evidence are attached.
+
+| Area | Max points | Proposed level | Estimated points | One evidence sentence / limitation |
+|---|---:|---:|---:|---|
+| Functionality | 20 | 2 | 10.00 | S1–S5 integration passes; S8 hosted answer failed and S7 physical camera remains unverified. |
+| Architecture and code quality | 15 | 3 | 11.25 | Feature-first Riverpod controllers, immutable data models and adapter interfaces, clean analyzer; exhaustive widget/repository audit not yet established. |
+| Data and backend | 15 | 3 | 11.25 | Drift restart/cache, REST and Firebase adapters, tested participant rules; full screen-state coverage not established. |
+| Testing | 15 | 2 | 7.50 | 119 unit/widget tests, S1–S5 browser flow and 86.9% line coverage; final-tag CI and integration for all stories not yet shown. |
+| Device feature | 5 | 4 (conditional) | 5.00 | Camera behind receipt interface; distinct denial/permanent denial/unavailable/cancellation/failure states and typed fallback tested with fakes; actual installed check still pending. |
+| AI feature | 5 | 2 | 2.50 | Consent/withdrawal, fake model, constrained wording and fallback tested; live consent-enabled request still 503, so no production AI-success claim. |
+| User experience/accessibility | 10 | 2 | 5.00 | Automated target/label/contrast and 200% text fixture checks pass; physical 360/900px, TalkBack and exhaustive icon audit not yet demonstrated. |
+| Documentation | 5 | 2 | 2.50 | README setup/architecture and six decisions present; actual screenshots and complete confirmed file-level AI disclosures not yet demonstrated. |
+| Process | 5 | 2 | 2.50 | Four members have merged final-stage work but review evidence is missing for Sitotaw in #12–#17 and final tag is not verified. |
+| Release | 5 | 2 | 2.50 | Two flavours/configurations and debug artifact verified; signed production build reported but release attachment, icon/splash and installed acceptance unverified. |
+| **Working total** | **100** | | **60.00** | Conditional estimate; do not count unresolved tests or adviser marks as earned. |
+
+## Open acceptance gates
+
+- Obtain the exact signed production APK's digest, certificate, application ID and source commit; record actual installation, icon/splash and real device outcomes. Do not use development-debug as the release artifact.
+- Record actual three-task consenting-user observations and two genuine fixes/retests in USER_TEST, and add actual fictional-data screenshots. A test protocol or automated fixture result is not a user session.
+- Record real accessibility and reminder scheduling/cancellation observations, with natural reminder delivery pending unless genuinely observed on the exact build.
+- Resolve/retest the live AI 503; record the actual outcome along with sanitized deployment information.
+- Verify the final candidate CI, immutable final tag, signed production attachment and presentation materials; preserve m1/m2. Reconcile the rubric score and individual declarations with actual evidence.

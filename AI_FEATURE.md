@@ -83,3 +83,11 @@ can verify participant denial, opt-in, withdrawal and offline behavior on the
 team device. Nolawi can match the deployed Render commit, signed APK build and
 exact final-tag checks before coordinating release. The Android wiring does not
 establish that the hosted AI provider or physical-device flow works.
+
+### Hosted retest — 30 December 2026, 23:35–23:37 EAT
+
+Public verifier rerun against the live Render URL from the merged source `3604664`: health HTTP 200 (7,462 ms), repayment preview HTTP 200 (111 ms) with total 1,030 ETB and instalments 343.33 / 343.33 / 343.34 ETB, invalid zero-month terms HTTP 400 (100 ms), unauthenticated offer write HTTP 401 (99 ms). The readiness response does not identify the deployed revision; neither this nor the previous reported `c329ad5` establishes which commit is live now.
+
+A narrow authenticated retest used the verified `peerlend-project` client, one fresh fictional account and the same sample inputs only. No new loan or offer was created. Consent off returned **403 `consent_required`** (2,018 ms); consent on returned **503 `explanation_unavailable`** (5,294 ms), no `source: ai` and no explanation text. The account remains in Firebase. The live model path is not accepted. The prior authenticated lending/participant-denial evidence is [PR #15](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429); the deterministic fallback is tested locally, not a live-model success.
+
+Render's dashboard required sign-in and the deployed revision, model, endpoint and provider diagnostics were not accessible to this retest. The service deliberately returns the same public error when configuration is absent, the provider rejects/errors/times out, or the constrained wording/finish-reason check fails. Do not infer which cause applies from 503 alone. The service owner should confirm the current live commit and all three LLM settings (without disclosing values), then inspect sanitized status/finish reason and verify the model returns one allowed sentence from each list, in order, with finish reason `stop`. Do not weaken arithmetic validation or mislabel the local fallback as AI. No service setting or deployment was changed in this retest.
