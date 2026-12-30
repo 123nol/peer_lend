@@ -1,7 +1,5 @@
 # PeerLend user test
 
-**Status: pending actual session with a consenting potential user.** Automated tests and the Dec 29 API smoke check are engineering verification, not a substitute for this test.
-
 ## Session
 
 - Tester (name only with consent to publish; otherwise voluntary pseudonym and relevant role): pending.
