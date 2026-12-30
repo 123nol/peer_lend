@@ -60,7 +60,10 @@ class _DeniedReminders implements ReminderService {
   }
 
   @override
-  Future<void> replace(List<DateTime> triggerTimes) async {
+  Future<bool> ownsSchedule(String uid) async => false;
+
+  @override
+  Future<void> replace(List<DateTime> triggerTimes, {String? owner}) async {
     scheduled = List.of(triggerTimes);
   }
 }

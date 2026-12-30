@@ -19,11 +19,18 @@ class MainActivity : FlutterActivity() {
                     when (call.method) {
                         "permission" -> result.success(ReminderAlarms.permission(this))
                         "requestPermission" -> requestReminderPermission(result)
+                        "ownsSchedule" -> {
+                            val uid = call.arguments as? String
+                                ?: throw IllegalArgumentException("Expected account")
+                            result.success(ReminderAlarms.ownsSchedule(this, uid))
+                        }
                         "replace" -> {
-                            val times = (call.arguments as? List<*>)
-                                ?.map { (it as Number).toLong() }
+                            val times = call.argument<List<Number>>("times")
+                                ?.map { it.toLong() }
                                 ?: throw IllegalArgumentException("Expected trigger times")
-                            ReminderAlarms.replace(this, times)
+                            val owner = call.argument<String>("owner")
+                            require(times.isEmpty() || !owner.isNullOrBlank())
+                            ReminderAlarms.replace(this, times, owner)
                             result.success(null)
                         }
                         else -> result.notImplemented()

@@ -10,6 +10,13 @@ import '../domain/repayment_reminders.dart';
 /// The router keeps this active for the complete app session. It observes the
 /// same account-scoped loan snapshots displayed by Home and Loan Detail.
 final reminderStatusProvider = FutureProvider<ReminderStatus>((ref) {
+  // Loading (or an unresolved session error) is not a confirmed sign-out.
+  if (ref.watch(usesPersistentAuthProvider)) {
+    final session = ref.watch(persistentSessionProvider);
+    if (session.isLoading || session.hasError) {
+      return ReminderStatus.waitingForLoans;
+    }
+  }
   final uid = ref.watch(authProvider.select((user) => user?.id));
   final enabled = ref.watch(preferencesProvider.select((p) => p.reminders));
   List<DateTime>? triggerTimes;

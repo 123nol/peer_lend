@@ -6,10 +6,11 @@ enum ReminderPermission { granted, denied, unavailable }
 
 enum ReminderStatus { off, scheduled, waitingForLoans, denied, unavailable }
 
-/// Only local trigger times cross the platform boundary, never loan details.
+/// Local trigger times and account identity are used only to reconcile alarms.
 abstract interface class ReminderService {
   Future<ReminderPermission> permission({bool request = false});
-  Future<void> replace(List<DateTime> triggerTimes);
+  Future<bool> ownsSchedule(String uid);
+  Future<void> replace(List<DateTime> triggerTimes, {String? owner});
 }
 
 /// One generic reminder at 9 a.m. local time per unpaid due day.
@@ -65,17 +66,23 @@ class ReminderCoordinator {
     final job = _tail.then((_) async {
       if (generation != _generation) return ReminderStatus.waitingForLoans;
       try {
-        if (_account != uid ||
-            uid == null ||
-            !enabled ||
-            uid == _blockedAccount) {
+        if (uid == null || !enabled || uid == _blockedAccount) {
           await service.replace(const []);
           _account = uid;
           _schedule = null;
-          if (uid == null || !enabled || uid == _blockedAccount) {
-            return ReminderStatus.off;
-          }
+          return ReminderStatus.off;
         }
+        if (_account != uid) {
+          // A fresh coordinator may be restoring the same persistent session.
+          // Preserve an owned schedule until fresh loan data arrives; never
+          // adopt an unowned or different account's device alarms.
+          final ownsSchedule = await service.ownsSchedule(uid);
+          if (generation != _generation) return ReminderStatus.waitingForLoans;
+          if (!ownsSchedule) await service.replace(const []);
+          _account = uid;
+          _schedule = null;
+        }
+        if (generation != _generation) return ReminderStatus.waitingForLoans;
         final permission = await service.permission();
         if (generation != _generation) return ReminderStatus.waitingForLoans;
         if (permission != ReminderPermission.granted) {
@@ -90,7 +97,7 @@ class ReminderCoordinator {
             .map((item) => item.millisecondsSinceEpoch)
             .join(',');
         if (_schedule != key) {
-          await service.replace(triggerTimes);
+          await service.replace(triggerTimes, owner: uid);
           _schedule = key;
         }
         return ReminderStatus.scheduled;

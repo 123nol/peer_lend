@@ -38,12 +38,23 @@ class AndroidReminderService implements ReminderService {
   }
 
   @override
-  Future<void> replace(List<DateTime> triggerTimes) async {
+  Future<bool> ownsSchedule(String uid) async {
     try {
-      await _channel.invokeMethod<void>(
-        'replace',
-        triggerTimes.map((date) => date.millisecondsSinceEpoch).toList(),
-      );
+      return await _channel.invokeMethod<bool>('ownsSchedule', uid) ?? false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> replace(List<DateTime> triggerTimes, {String? owner}) async {
+    try {
+      await _channel.invokeMethod<void>('replace', {
+        'owner': owner,
+        'times': triggerTimes
+            .map((date) => date.millisecondsSinceEpoch)
+            .toList(),
+      });
     } on MissingPluginException {
       // Flutter unit/widget tests and non-embedded runners have no native
       // channel. Clearing is safe; never claim device scheduling succeeded.
@@ -60,5 +71,8 @@ class UnavailableReminderService implements ReminderService {
       ReminderPermission.unavailable;
 
   @override
-  Future<void> replace(List<DateTime> triggerTimes) async {}
+  Future<bool> ownsSchedule(String uid) async => false;
+
+  @override
+  Future<void> replace(List<DateTime> triggerTimes, {String? owner}) async {}
 }

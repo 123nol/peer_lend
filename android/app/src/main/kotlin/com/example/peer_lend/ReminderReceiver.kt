@@ -13,11 +13,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import java.security.MessageDigest
 
-/** No account, loan, amount or counterparty identifiers are stored here. */
+/** Local dates and an account fingerprint only; no raw IDs or financial details. */
 internal object ReminderAlarms {
     private const val CHANNEL = "repayment_reminders"
     private const val TIMES = "trigger_times"
+    private const val OWNER = "schedule_owner_fingerprint"
     private const val NOTICE_ID = 7301
 
     private fun preferences(context: Context) =
@@ -62,9 +64,19 @@ internal object ReminderAlarms {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    fun replace(context: Context, triggerTimes: List<Long>) {
+    private fun fingerprint(uid: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(uid.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    fun ownsSchedule(context: Context, uid: String): Boolean =
+        preferences(context).getString(OWNER, null) == fingerprint(uid)
+
+    fun replace(context: Context, triggerTimes: List<Long>, owner: String?) {
         val prefs = preferences(context)
         val previous = prefs.getStringSet(TIMES, emptySet()).orEmpty().toSet()
+        val nextOwner = owner?.let(::fingerprint)
+        val ownerChanged = prefs.getString(OWNER, null) != nextOwner
         val future = if (triggerTimes.isNotEmpty() && permission(context) == "granted") {
             triggerTimes.filter { it > System.currentTimeMillis() }.map { it.toString() }.toSet()
         } else {
@@ -72,8 +84,11 @@ internal object ReminderAlarms {
         }
         // Publish desired times before touching outstanding alarms. A late
         // broadcast checks the stored set and will not revive a cancelled one.
-        check(prefs.edit().putStringSet(TIMES, future).commit())
-        for (time in previous - future) {
+        val editor = prefs.edit().putStringSet(TIMES, future)
+        if (future.isEmpty() || nextOwner == null) editor.remove(OWNER)
+        else editor.putString(OWNER, nextOwner)
+        check(editor.commit())
+        for (time in if (ownerChanged) previous else previous - future) {
             time.toLongOrNull()?.let { alarms(context).cancel(pending(context, it)) }
         }
         for (time in future) {
@@ -87,14 +102,17 @@ internal object ReminderAlarms {
                 alarms(context).set(AlarmManager.RTC_WAKEUP, millis, intent)
             }
         }
-        if (future.isEmpty()) notifications(context).cancel(NOTICE_ID)
+        if (future.isEmpty() || ownerChanged) notifications(context).cancel(NOTICE_ID)
     }
 
     fun deliver(context: Context, time: Long) {
         val prefs = preferences(context)
         val times = prefs.getStringSet(TIMES, emptySet()).orEmpty().toSet()
         if (time.toString() !in times) return
-        if (!prefs.edit().putStringSet(TIMES, times - time.toString()).commit()) return
+        val remaining = times - time.toString()
+        val editor = prefs.edit().putStringSet(TIMES, remaining)
+        if (remaining.isEmpty()) editor.remove(OWNER)
+        if (!editor.commit()) return
         if (permission(context) != "granted") return
 
         val builder = if (Build.VERSION.SDK_INT >= 26) {

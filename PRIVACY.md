@@ -30,7 +30,7 @@ The authenticated explanation endpoint sends limited fictional principal, annual
 
 ### Android repayment reminders
 
-The Android notification service stores only local scheduling dates and opaque alarm identifiers. The notification contains generic text without names, loan amounts or identifiers. It does not send reminder data to a remote service. Android notification permission is requested when reminders are enabled; if refused or unavailable, due dates remain visible in-app. Turning off reminders or signing out cancels scheduled notices; confirmed payments and changed schedules trigger reconciliation. Inexact alarms may deliver later than 09:00. Physical-device verification remains pending.
+The Android notification service stores local scheduling dates, opaque alarm identifiers, and a one-way account fingerprint so an offline session restoration cannot adopt another account’s alarms. No raw account ID is stored in the reminder service. The notification contains generic text without names, loan amounts or identifiers. It does not send reminder data to a remote service. Android notification permission is requested when reminders are enabled; if refused or unavailable, due dates remain visible in-app. Turning off reminders or signing out cancels scheduled notices; confirmed payments and changed schedules trigger reconciliation. Inexact alarms may deliver later than 09:00. Physical-device verification remains pending.
 
 Current merged baseline contains a demo receipt control only; actual camera capture and permission behavior require separate verification. No device acceptance or production release is established by automated tests.
 

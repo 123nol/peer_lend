@@ -1,11 +1,16 @@
 // Generated with OpenAI Codex; student review and individual explanation pending.
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:peer_lend/features/auth/domain/app_user.dart';
+import 'package:peer_lend/features/auth/presentation/auth_controller.dart';
 import 'package:peer_lend/features/loans/data/local/loan_snapshot.dart';
 import 'package:peer_lend/features/loans/domain/loan.dart';
 import 'package:peer_lend/features/offers/domain/offer.dart';
+import 'package:peer_lend/features/reminders/data/device_reminder_service.dart';
 import 'package:peer_lend/features/reminders/domain/repayment_reminders.dart';
+import 'package:peer_lend/features/reminders/presentation/reminder_status_provider.dart';
 import 'package:peer_lend/features/repayments/domain/repayment.dart';
 
 void main() {
@@ -199,6 +204,98 @@ void main() {
     expect(service.pending, isEmpty);
   });
 
+  test(
+    'fresh coordinator preserves a same-account schedule while offline',
+    () async {
+      final service = _FakeReminders();
+      await ReminderCoordinator(service).reconcile(
+        uid: 'borrower',
+        enabled: true,
+        triggerTimes: [day2],
+      );
+      final priorCalls = service.replacements.length;
+      final restored = ReminderCoordinator(service);
+      expect(
+        await restored.reconcile(
+          uid: 'borrower',
+          enabled: true,
+          triggerTimes: null,
+        ),
+        ReminderStatus.waitingForLoans,
+      );
+      expect(service.pending, [day2]);
+      expect(service.replacements.length, priorCalls);
+      await restored.reconcile(
+        uid: 'borrower',
+        enabled: true,
+        triggerTimes: [day3],
+      );
+      expect(service.pending, [day3]);
+      await restored.clearForSignOut('borrower');
+      expect(service.pending, isEmpty);
+      expect(service.owner, isNull);
+    },
+  );
+
+  test(
+    'fresh coordinator never adopts a different or unknown schedule',
+    () async {
+      for (final owner in ['old', null]) {
+        final service = _FakeReminders()
+          ..pending = [day2]
+          ..owner = owner;
+        expect(
+          await ReminderCoordinator(service).reconcile(
+            uid: 'new',
+            enabled: true,
+            triggerTimes: null,
+          ),
+          ReminderStatus.waitingForLoans,
+        );
+        expect(service.pending, isEmpty);
+        expect(service.owner, isNull);
+      }
+    },
+  );
+
+  test(
+    'session restoration loading is not a confirmed sign-out',
+    () async {
+      final session = StreamController<AppUser?>();
+      addTearDown(session.close);
+      final service = _FakeReminders()
+        ..pending = [day2]
+        ..owner = 'borrower';
+      final container = ProviderContainer(
+        overrides: [
+          reminderServiceProvider.overrideWithValue(service),
+          usesPersistentAuthProvider.overrideWithValue(true),
+          persistentSessionProvider.overrideWith((ref) => session.stream),
+        ],
+      );
+      addTearDown(container.dispose);
+      final subscription = container.listen(reminderStatusProvider, (_, _) {});
+      addTearDown(subscription.close);
+      expect(
+        await container.read(reminderStatusProvider.future),
+        ReminderStatus.waitingForLoans,
+      );
+      expect(service.pending, [day2]);
+      expect(service.replacements, isEmpty);
+
+      // An explicit signed-out snapshot, unlike loading, clears the device.
+      session.add(null);
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+      expect(
+        await container.read(reminderStatusProvider.future),
+        ReminderStatus.off,
+      );
+      expect(service.pending, isEmpty);
+      expect(service.owner, isNull);
+    },
+  );
+
   test('platform scheduling failure is reported as unavailable', () async {
     final service = _FakeReminders()..failScheduling = true;
     final coordinator = ReminderCoordinator(service);
@@ -243,6 +340,7 @@ class _FakeReminders implements ReminderService {
   bool failScheduling = false;
   int requests = 0;
   List<DateTime> pending = [];
+  String? owner;
   final replacements = <List<DateTime>>[];
 
   @override
@@ -254,11 +352,15 @@ class _FakeReminders implements ReminderService {
   }
 
   @override
-  Future<void> replace(List<DateTime> triggerTimes) async {
+  Future<bool> ownsSchedule(String uid) async => owner == uid;
+
+  @override
+  Future<void> replace(List<DateTime> triggerTimes, {String? owner}) async {
     if (failScheduling && triggerTimes.isNotEmpty) {
       throw StateError('Fake platform error');
     }
     pending = List.of(triggerTimes);
+    this.owner = triggerTimes.isEmpty ? null : owner;
     replacements.add(pending);
   }
 }
