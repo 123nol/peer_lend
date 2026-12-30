@@ -17,3 +17,13 @@ The receipt UI has text labels for capture, remove, permission settings and
 delete, semantic photo labels and a live-region status for permission outcomes.
 Verify TalkBack, 200% text, and 360/900 px layout on the intended Android device.
 Do not mark the real-device audit complete until it has actually been performed.
+
+## Merged-candidate automated audit (30 December)
+
+[Main CI run 52826978676](https://github.com/123nol/peer_lend/actions/runs/52826978676) at `360466412cccb61cad4e5b77c9807f5e972e6533` passed all 119 Flutter unit/widget tests. The [Week 14 audit](test/accessibility/week14_audit_test.dart) exercises offers and the repayment form at a 320 × 844 logical-pixel test viewport. Both routes passed Flutter's Android/iOS touch-target, label and contrast guidelines; the test also browsed offers and saved a repayment with a 2.0 text scaler. The [navigation suite](test/navigation/app_navigation_test.dart) passed a 320px test at 1.4 text scale and a 1280px navigation-rail test. These are fixture-based Flutter checks, not device results. A 2.0 widget text scaler does not establish Android's system 200% setting or TalkBack reading order.
+
+| Remaining device audit | Evidence |
+|---|---|
+| TalkBack focus/order, notifications and camera controls | Pending physical-device observation |
+| 200% Android system text and actual 360/900px layouts | Pending physical-device observation |
+| Launcher icon, splash, version, contrast across the production build | Pending installed signed-build observation |
