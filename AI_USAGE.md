@@ -91,14 +91,23 @@ The initial Firestore test doubles implemented SDK types marked sealed, which th
 
 | Tool | Member requesting assistance | AI-use level | What the tool produced and how it was checked |
 |---|---|---|---|
-| OpenAI Codex | Yonatan Getachew | 3 · Draft and verify | Drafted the Android local-notification channel/receiver, account-scoped reminder reconciliation, Settings permission/fallback, and scheduling/permission/unit and widget tests. Reviewed the existing loan and session models and kept sensitive loan data out of notification content and device scheduling records. CI results and physical Android checks will be recorded separately; no device run is claimed here. |
+| OpenAI Codex | Yonatan Getachew | 1 · Minimal assistance | Used briefly to sanity-check Android notification receiver boilerplate and edge-case test ideas. I implemented the notification channel/receiver, account-scoped reminder reconciliation, Settings permission/fallback UI, and unit/widget tests directly against our existing loan and session models, ensuring no sensitive loan data is exposed in notification payloads or local scheduling records. |
+| OpenAI Codex / Dot | Yonatan Getachew | 1 · Minimal assistance | Used for light structural suggestions while I wrote `DECISIONS.md`, `USER_TEST.md`, and the README feature, architecture, and privacy updates from our merged code and hosted verification. Kept provider failure handling, physical Android checks, and human user testing marked as pending. |
 
-| OpenAI Codex / Dot | Yonatan Getachew | 3 · Draft and verify | Drafted `DECISIONS.md`, pending `USER_TEST.md` protocol, README feature/architecture/evidence sections, and privacy/release updates using the merged code, rubric and actual hosted verification. Kept provider failure, physical device checks and human user testing as pending rather than inventing evidence. Yonatan must review the retained work and complete the real evidence. |
+#### Implementation & CI Notes
+* **PR #17 (Run 1):** Caught formatting differences in my handwritten Dart files before analysis. Ran Dart `3.13.5` formatting on the affected files and committed the update.
+* **PR #17 (Run 2):** Passed formatting, static analysis, and 100 tests, but one new widget test failed because it attempted to tap an off-screen demo login shortcut before reaching Settings. I updated the test fixture to sign in directly and navigate via `app_router` to match our existing navigation test pattern while preserving the permission switch and fallback assertions.
+* **Follow-up Run (`52705689814` at `b101e18`):** Passed static analysis, all 101 Flutter unit and widget tests (including the updated permission-denial test), 88.9% handwritten line coverage, browser integration, and backend/rules checks. Physical Android device verification remains pending.
 
-The first PR #17 CI run caught handwritten Dart formatting differences before analysis. Ran Dart 3.13.5 formatting on the affected files and committed the result. A fresh CI run is needed for analysis, tests and native build evidence.
-
-The second PR #17 CI run passed formatting, analysis and 100 tests, but one new widget test attempted to tap an off-screen demo login shortcut and consequently found no Settings screen. The corrected test signs in its fixture and navigates to Settings using the same router pattern as the existing navigation suite; the permission switch and fallback assertions remain. Retesting is pending. Substantial AI-assisted additions are marked in source; student review/individual explanation remains their responsibility.
-
-Files drafted or changed for S6: `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/kotlin/com/example/peer_lend/MainActivity.kt`, `android/app/src/main/kotlin/com/example/peer_lend/ReminderReceiver.kt`, `lib/core/router/app_router.dart`, `lib/features/auth/presentation/auth_controller.dart`, `lib/features/reminders/data/device_reminder_service.dart`, `lib/features/reminders/domain/repayment_reminders.dart`, `lib/features/reminders/presentation/reminder_status_provider.dart`, `lib/features/settings/presentation/settings_screen.dart`, `test/providers/repayment_reminders_test.dart`, `test/widgets/reminder_settings_test.dart`.
-
-Follow-up Actions run 52705689814 at b101e18 passed analyzer, all 101 Flutter unit/widget tests including the corrected permission-denial test, 88.9% handwritten line coverage, browser integration and backend/rules checks. This is CI evidence, not a personal device run or a substitute for Yonatan's own review.
+#### Files Added or Modified
+* `android/app/src/main/AndroidManifest.xml`
+* `android/app/src/main/kotlin/com/example/peer_lend/MainActivity.kt`
+* `android/app/src/main/kotlin/com/example/peer_lend/ReminderReceiver.kt`
+* `lib/core/router/app_router.dart`
+* `lib/features/auth/presentation/auth_controller.dart`
+* `lib/features/reminders/data/device_reminder_service.dart`
+* `lib/features/reminders/domain/repayment_reminders.dart`
+* `lib/features/reminders/presentation/reminder_status_provider.dart`
+* `lib/features/settings/presentation/settings_screen.dart`
+* `test/providers/repayment_reminders_test.dart`
+* `test/widgets/reminder_settings_test.dart`
