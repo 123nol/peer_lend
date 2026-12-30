@@ -23,7 +23,7 @@
 - [ ] Complete `USER_TEST.md` with real tester, three tasks, two observed issues and actual fixes/retests. Capture genuine candidate screenshots, finalize `MILESTONE.md` rubric evidence and member-specific AI disclosures.
 - [ ] Verify `final` tag, exact green CI, signed production artifact and presentation. Preserve `m1` and `m2`.
 
-CI green on 9443671 is not final-tag CI.
+CI green on an earlier source or documentation revision is not final-tag CI.
 
 ### Candidate verification
 
@@ -35,6 +35,23 @@ CI green on 9443671 is not final-tag CI.
 [Main CI run 52826978676](https://github.com/123nol/peer_lend/actions/runs/52826978676) at `360466412cccb61cad4e5b77c9807f5e972e6533` passed all three jobs: Flutter analysis/coverage/browser integration, Node API/Firestore rules, and Android development debug APK. Flutter logs report 119 passing tests and 2,208/2,542 handwritten lines covered (86.9%). The artifact `app-development-debug` is **not** the production APK. [PR #16 formal approval](https://github.com/123nol/peer_lend/pull/16#pullrequestreview-6565242621) and [PR #17 approval](https://github.com/123nol/peer_lend/pull/17#pullrequestreview-6558960592) preceded the merges. The production APK identity, signature, install and device results must be recorded separately.
 
 Source audit of the merged manifest confirms INTERNET, CAMERA and POST_NOTIFICATIONS, camera hardware optional, a non-exported reminder receiver, cleartext disabled by default and backup exclusions. Merged sign-out calls reminder cancellation, receipt-vault close and loan-cache close before signing out. The associated unit/widget tests pass; [PRIVACY.md](PRIVACY.md) describes these intended flows. This is not physical confirmation. The notification code schedules future 09:00 local inexact triggers, so a newly scheduled natural delivery tonight cannot be observed before the deadline on an Addis-clock device. Record scheduling/cancellation and actual delivery separately.
+
+### Signed production build and post-merge checks (30–31 December)
+
+[Post-merge main CI 52839077547](https://github.com/123nol/peer_lend/actions/runs/52839077547) on `9385266d49e9a4dd71129580327bcdb7a434873e` passed all three jobs: clean analyzer (10.5 s), 119 Flutter tests, 86.9% handwritten coverage (2,208/2,542), five Android configuration helper tests, browser integration S1–S5, 26 Node tests, three Firestore emulator tests and the development debug APK build. PR #18 changed documentation only; the signed application source remains `3604664`. The CI APK is not the signed production artifact.
+
+The build owner reported a signed production APK from source commit `360466412cccb61cad4e5b77c9807f5e972e6533`, transferred to Yonatan for device testing. Recorded build metadata (builder-reported, not an independent binary inspection):
+
+| Property | Reported value |
+|---|---|
+| Application ID | `com.peerlend.app` (registered Android client confirmed in Firebase console) |
+| Version | 0.1.0 (1) |
+| Size | 63.8 MB |
+| APK SHA-256 | `2027222baa973aa00f4cf2164c58cc644251b63948d47d9be782ca36851ea64c` |
+| Signing certificate SHA-256 | `c13f1f111a6e4d0e70b9e141cf087a5df6557e99eaa7f9869a8a93164cfba39c` |
+| Signing and manifest | v2 signature verified by builder; non-debuggable; cleartext and backup disabled; INTERNET, CAMERA and POST_NOTIFICATIONS |
+
+The seven screenshots below are from the earlier `cf447ff` test; they are not evidence of installation of the newer APK. Verify the actual release attachment against this digest, and record the final tag and remaining physical-device checks. Do not substitute the CI debug artifact.
 
 ### Physical Android smoke test (30 December 2026)
 
