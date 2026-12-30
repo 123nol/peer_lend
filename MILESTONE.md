@@ -89,7 +89,11 @@ signing, physical-device acceptance and the final tag remain to be verified.
 
 ## Integrated implementation and evidence
 
-The merged code baseline is [`3604664`](https://github.com/123nol/peer_lend/commit/360466412cccb61cad4e5b77c9807f5e972e6533). S1–S5 lending and account-scoped offline reads, S6 local inexact reminders, S7 private optional receipt capture, and S8 consent-gated explanation interface/fallback are integrated. S8 real hosted AI success is still not established: the 30 December authenticated retest got 503 with consent enabled. S6 real delivery and S7 signed-device camera tests are tracked separately. The team reported a signed production build from this code baseline, transferred to Yonatan; the APK and real observations are not independently verified in this report. No final tag or signed release attachment was verified at 23:35 EAT. See [RELEASE](RELEASE.md), [ACCESSIBILITY](ACCESSIBILITY.md), [USER_TEST](USER_TEST.md), [AI_FEATURE](AI_FEATURE.md) and [PRIVACY](PRIVACY.md).
+The merged code baseline is [`3604664`](https://github.com/123nol/peer_lend/commit/360466412cccb61cad4e5b77c9807f5e972e6533). S1–S5 lending and account-scoped offline reads, S6 local inexact reminders, S7 private optional receipt capture, and S8 consent-gated explanation interface/fallback are integrated. S8 real hosted AI success is still not established: the 30 December authenticated retest got 503 with consent enabled. Reminder delivery and device acceptance for the selected release build are tracked in the release checklist. No final tag or signed release attachment was verified at 23:35 EAT. See [RELEASE](RELEASE.md), [ACCESSIBILITY](ACCESSIBILITY.md), [USER_TEST](USER_TEST.md), [AI_FEATURE](AI_FEATURE.md) and [PRIVACY](PRIVACY.md).
+
+### Physical Android smoke test on the earlier signed candidate
+
+On 30 December, Nolawi tested `cf447ff` on a ZTE Blade V50 Design running Android 13. The walkthrough covered fictional-account sign-in, the 1,030 ETB repayment preview, lender approval and borrower confirmation, camera permission denial with a typed-note fallback, and a private receipt on a pending repayment. The Firestore capture showed a funded offer with matching terms. [Smoke-test results and screenshots](RELEASE.md#physical-android-smoke-test-30-december-2026). The signed build from the selected merged revision still needs its own device check, including the latest reminder fix.
 
 ## Final member contributions and actual recorded reviews
 
@@ -123,18 +127,18 @@ The fresh hosted public and consent retest is recorded in [AI_FEATURE.md](AI_FEA
 
 ## Provisional rubric self-score (before final device evidence/tag)
 
-[Course final rubric](https://github.com/betsegawlemma/mobile-application-development-course/blob/main/project/rubric.md): levels are conjunctive, level / 4 × area points. The following is a conservative **working estimate, not an awarded or verified final score**. Higher levels should not be claimed without their missing requirements; where a partial implementation falls between literal descriptions, the lower proposed level is used for planning. Re-score once actual final tag, screenshots and device evidence are attached.
+[Course final rubric](https://github.com/betsegawlemma/mobile-application-development-course/blob/main/project/rubric.md): levels are conjunctive, level / 4 × area points. The following is a conservative **working estimate, not an awarded or verified final score**. Higher levels should not be claimed without their missing requirements; where a partial implementation falls between literal descriptions, the lower proposed level is used for planning. Re-score once the final tag and release-build evidence are available.
 
 | Area | Max points | Proposed level | Estimated points | One evidence sentence / limitation |
 |---|---:|---:|---:|---|
-| Functionality | 20 | 2 | 10.00 | S1–S5 integration passes; S8 hosted answer failed and S7 physical camera remains unverified. |
+| Functionality | 20 | 2 | 10.00 | S1–S5 integration passes and the earlier signed build demonstrated receipt capture; the S8 hosted answer returned 503. |
 | Architecture and code quality | 15 | 3 | 11.25 | Feature-first Riverpod controllers, immutable data models and adapter interfaces, clean analyzer; exhaustive widget/repository audit not yet established. |
 | Data and backend | 15 | 3 | 11.25 | Drift restart/cache, REST and Firebase adapters, tested participant rules; full screen-state coverage not established. |
 | Testing | 15 | 2 | 7.50 | 119 unit/widget tests, S1–S5 browser flow and 86.9% line coverage; final-tag CI and integration for all stories not yet shown. |
-| Device feature | 5 | 4 (conditional) | 5.00 | Camera behind receipt interface; distinct denial/permanent denial/unavailable/cancellation/failure states and typed fallback tested with fakes; actual installed check still pending. |
+| Device feature | 5 | 4 (conditional) | 5.00 | Camera is behind a receipt interface with fake-provider tests; denial and capture were also observed on the installed `cf447ff` test APK. |
 | AI feature | 5 | 2 | 2.50 | Consent/withdrawal, fake model, constrained wording and fallback tested; live consent-enabled request still 503, so no production AI-success claim. |
 | User experience/accessibility | 10 | 2 | 5.00 | Automated target/label/contrast and 200% text fixture checks pass; physical 360/900px, TalkBack and exhaustive icon audit not yet demonstrated. |
-| Documentation | 5 | 2 | 2.50 | README setup/architecture and six decisions present; actual screenshots and complete confirmed file-level AI disclosures not yet demonstrated. |
+| Documentation | 5 | 2 | 2.50 | README setup, architecture and Android screenshots are present alongside six decisions; file-level AI disclosures still need confirmation. |
 | Process | 5 | 2 | 2.50 | Four members have merged final-stage work but review evidence is missing for Sitotaw in #12–#17 and final tag is not verified. |
 | Release | 5 | 2 | 2.50 | Two flavours/configurations and debug artifact verified; signed production build reported but release attachment, icon/splash and installed acceptance unverified. |
 | **Working total** | **100** | | **60.00** | Conditional estimate; do not count unresolved tests or adviser marks as earned. |
@@ -142,7 +146,7 @@ The fresh hosted public and consent retest is recorded in [AI_FEATURE.md](AI_FEA
 ## Open acceptance gates
 
 - Obtain the exact signed production APK's digest, certificate, application ID and source commit; record actual installation, icon/splash and real device outcomes. Do not use development-debug as the release artifact.
-- Record actual three-task consenting-user observations and two genuine fixes/retests in USER_TEST, and add actual fictional-data screenshots. A test protocol or automated fixture result is not a user session.
+- Record the three-task consenting-user session and two observed problems with fixes and retests in USER_TEST. The README screenshots document the team's earlier Android smoke test.
 - Record real accessibility and reminder scheduling/cancellation observations, with natural reminder delivery pending unless genuinely observed on the exact build.
 - Resolve/retest the live AI 503; record the actual outcome along with sanitized deployment information.
 - Verify the final candidate CI, immutable final tag, signed production attachment and presentation materials; preserve m1/m2. Reconcile the rubric score and individual declarations with actual evidence.

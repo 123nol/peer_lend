@@ -186,7 +186,7 @@ PeerLend is an educational app for tracking fictional peer-to-peer loan agreemen
 | S2–S4 | Publish offer, preview terms, request, lender approval, borrower confirmation | `integration_test/lending_journey_test.dart`, hosted workflow verified Dec 29. |
 | S5 | Record and confirm repayments; dated cached balances and repayment history offline | `LOCAL_PERSISTENCE.md`, [PR #9](https://github.com/123nol/peer_lend/pull/9). Writes require network access. |
 | S6 | In-app due dates and optional per-account reminders | Android-only local reminder implementation in this candidate: one generic, inexact 09:00 local alarm per future unpaid due day. Permission denial/unavailability leaves due dates in-app; reopen after reboot to reconcile. Tests added; device delivery and acceptance are pending. |
-| S7 | Optional private Android camera receipt | The app keeps the receipt on the device. Widget tests use a fake camera, and device acceptance is pending. |
+| S7 | Optional private Android camera receipt | Denial fallback, capture and receipt visibility were exercised on signed test build `cf447ff`. Device acceptance for the release build is pending. |
 | S8 | Optional educational AI explanation with consent and deterministic fallback | [PR #15](https://github.com/123nol/peer_lend/pull/15), `AI_FEATURE.md`. Hosted provider success remains unverified. |
 
 ## Architecture
@@ -213,11 +213,19 @@ flowchart TD
     Read -->|Account-scoped snapshot on transport outage| Local
 ```
 
-Development uses local Auth/Firestore emulators and a local REST service. The hosted service uses HTTPS and checks Firebase credentials. [PR #16](https://github.com/123nol/peer_lend/pull/16) adds the production Android configuration. Signed production installation and device checks remain pending. No server credential or AI provider key belongs in Flutter.
+Development uses local Auth/Firestore emulators and a local REST service. The hosted service uses HTTPS and checks Firebase credentials. [PR #16](https://github.com/123nol/peer_lend/pull/16) adds the production Android configuration. The earlier signed test build ran on a physical Android phone. Device acceptance for the release build remains pending. No server credential or AI provider key belongs in Flutter.
+
+## Android screenshots
+
+These screens are from the signed Android smoke-test build `cf447ff` on Android 13. The offer and receipt use fictional data.
+
+| Offer terms and repayment preview | Camera permission denied | Saved private receipt |
+|---|---|---|
+| <img src="docs/evidence/android-cf447ff/offer-details.jpg" width="220" alt="Offer Detail showing a 1,030 ETB total and three instalments"> | <img src="docs/evidence/android-cf447ff/camera-denied.jpg" width="220" alt="Repayment form showing camera permission denied and a private typed-note fallback"> | <img src="docs/evidence/android-cf447ff/saved-private-receipt.jpg" width="220" alt="Loan Detail showing a fictional receipt attached to a pending repayment"> |
 
 ## Evidence and user testing
 
 - [Merged persistence PR](https://github.com/123nol/peer_lend/pull/9), [adapter tests](https://github.com/123nol/peer_lend/pull/12), [integration CI](https://github.com/123nol/peer_lend/pull/13).
 - [Dec 29 hosted account verification](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429). The backend accepted authenticated fictional offer/request/approval/confirmation, denied an unrelated account and rejected missing AI consent. The consent-enabled hosted AI request returned HTTP 503; no live AI output was verified. HTTPS API success is not Android evidence.
 - [CI for merged commit 9443671](https://github.com/123nol/peer_lend/actions/runs/52505276257) passed and produced a debug APK, not the signed release. [PR #16 CI](https://github.com/123nol/peer_lend/actions/runs/52701728504) passed separately; signed-device acceptance remains pending.
-- [Decisions](DECISIONS.md), [user test](USER_TEST.md), [accessibility](ACCESSIBILITY.md), [privacy](PRIVACY.md), [AI disclosure](AI_USAGE.md), [release checklist](RELEASE.md). Actual candidate screenshots and human-test results remain pending; no mock evidence.
+- [Decisions](DECISIONS.md), [user test](USER_TEST.md), [accessibility](ACCESSIBILITY.md), [privacy](PRIVACY.md), [AI disclosure](AI_USAGE.md), [release checklist](RELEASE.md). See the [Android smoke-test results](RELEASE.md#physical-android-smoke-test-30-december-2026). The structured user-test session remains pending.
