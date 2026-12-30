@@ -1,6 +1,6 @@
-# PeerLend · Milestone 2
+# PeerLend · Final release candidate
 
-PeerLend is a Flutter classroom prototype for fictional peer lending. Firebase Auth and Firestore run in local emulators. One Node service handles repayment previews and authenticated offer, request, and repayment commands. Drift stores an account-scoped copy of loan schedules and repayment history for read-only offline access.
+PeerLend is a Flutter classroom prototype for fictional peer lending. Development Firebase Auth and Firestore run in local emulators. One Node service handles repayment previews and authenticated offer, request, and repayment commands. Drift stores an account-scoped copy of loan schedules and repayment history for read-only offline access.
 
 ## Run in Chrome
 
@@ -94,3 +94,49 @@ Run the emulator suite against an isolated demo instance. The suite loads the re
 ```sh
 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm --prefix server run test:emulators
 ```
+
+## Features and scope
+
+PeerLend is an educational app for tracking fictional peer-to-peer loan agreements, not a real-money service. It supports two participants, agreed terms, repayment records and deterministic simple-interest previews.
+
+| Story | Capability | Evidence / status |
+|---|---|---|
+| S1 | Firebase account sign-in/sign-out and participant access checks | Browser/adapter tests and hosted API checks use fictional accounts. |
+| S2–S4 | Publish offer, preview terms, request, lender approval, borrower confirmation | `integration_test/lending_journey_test.dart`, hosted workflow verified Dec 29. |
+| S5 | Record and confirm repayments; dated cached balances and repayment history offline | `LOCAL_PERSISTENCE.md`, [PR #9](https://github.com/123nol/peer_lend/pull/9). Writes require network access. |
+| S6 | In-app due dates and optional per-account reminders | Android-only local reminder implementation in this candidate: one generic, inexact 09:00 local alarm per future unpaid due day. Permission denial/unavailability leaves due dates in-app; reopen after reboot to reconcile. Tests added; device delivery and acceptance are pending. |
+| S7 | Optional mock camera receipt | Current merged baseline has a demo control; actual camera and permission handling require separate implementation and device acceptance. |
+| S8 | Optional educational AI explanation with consent and deterministic fallback | [PR #15](https://github.com/123nol/peer_lend/pull/15), `AI_FEATURE.md`. Hosted provider success remains unverified. |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI[Flutter screens / go_router] --> State[Riverpod controllers and providers]
+    State --> Auth[Authentication repository]
+    State --> Read[Lending read repository]
+    State --> Cmd[Authenticated HTTP commands and preview]
+    State --> Explain[Explanation service / consent]
+    State --> Local[Drift snapshots and shared_preferences]
+    Auth --> FA[Firebase Auth]
+    Read --> Rules[Firestore participant read rules]
+    Rules --> FS[Firestore]
+    Cmd --> API[Node REST API]
+    Explain --> API
+    API --> Math[Deterministic repayment calculator]
+    API --> Admin[Firebase Admin token verification and transactions]
+    Admin --> FA
+    Admin --> FS
+    API -->|Allowed fictional numeric terms and calculated schedule after consent| Provider[Configured AI provider]
+    API -->|Provider failure or invalid wording| Fallback[Deterministic explanation]
+    Read -->|Account-scoped snapshot on transport outage| Local
+```
+
+Development uses local Auth/Firestore emulators and a local REST service. The hosted service uses HTTPS and checks Firebase credentials. The Android production wiring is tracked in [PR #16](https://github.com/123nol/peer_lend/pull/16); a signed production installation is a separate acceptance test. No server credential or AI provider key belongs in Flutter.
+
+## Evidence and user testing
+
+- [Merged persistence PR](https://github.com/123nol/peer_lend/pull/9), [adapter tests](https://github.com/123nol/peer_lend/pull/12), [integration CI](https://github.com/123nol/peer_lend/pull/13).
+- [Dec 29 hosted account verification](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429). The backend accepted authenticated fictional offer/request/approval/confirmation, denied an unrelated account and rejected missing AI consent. The consent-enabled hosted AI request returned HTTP 503; no live AI output was verified. HTTPS API success is not Android evidence.
+- [CI for merged commit 9443671](https://github.com/123nol/peer_lend/actions/runs/52505276257) passed and produced a debug APK, not the signed release. [PR #16 CI](https://github.com/123nol/peer_lend/actions/runs/52701728504) passed separately; signed-device acceptance remains pending.
+- [Decisions](DECISIONS.md), [user test](USER_TEST.md), [accessibility](ACCESSIBILITY.md), [privacy](PRIVACY.md), [AI disclosure](AI_USAGE.md), [release checklist](RELEASE.md). Actual candidate screenshots and human-test results remain pending; no mock evidence.

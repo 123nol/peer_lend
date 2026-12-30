@@ -92,3 +92,5 @@ The initial Firestore test doubles implemented SDK types marked sealed, which th
 | Tool | Member requesting assistance | AI-use level | What the tool produced and how it was checked |
 |---|---|---|---|
 | OpenAI Codex | Yonatan Getachew | 3 · Draft and verify | Drafted the Android local-notification channel/receiver, account-scoped reminder reconciliation, Settings permission/fallback, and scheduling/permission/unit and widget tests. Reviewed the existing loan and session models and kept sensitive loan data out of notification content and device scheduling records. CI results and physical Android checks will be recorded separately; no device run is claimed here. |
+
+| OpenAI Codex / Dot | Yonatan Getachew | 3 · Draft and verify | Drafted `DECISIONS.md`, pending `USER_TEST.md` protocol, README feature/architecture/evidence sections, and privacy/release updates using the merged code, rubric and actual hosted verification. Kept provider failure, physical device checks and human user testing as pending rather than inventing evidence. Yonatan must review the retained work and complete the real evidence. |

@@ -11,3 +11,16 @@
 - [ ] Decide the tester distribution channel, write installation steps, and confirm installation on a clean device.
 - [ ] Decide how the group will collect feedback and review crash reports.
 - [ ] Complete the group reviews, verify the merged commit on the course toolchain, and tag it.
+
+## Final acceptance evidence (not a completed release)
+
+- [x] Dec 29 hosted public preview and authenticated fictional workflow: [recorded results](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429) include HTTP 200, expected total 1,030 ETB, missing consent 403, unrelated account 403.
+- [ ] Obtain a live consent-enabled hosted explanation, HTTP 200 and `source: ai`; previous response 503. Retain fallback.
+- [ ] Integrate and verify registered production configuration ([PR #16](https://github.com/123nol/peer_lend/pull/16)); green development CI is not a signed production APK.
+- [ ] Confirm actual deployed Firestore rules/indexes; repository configs and tests alone are not deployment evidence.
+- [ ] Test the exact signed production APK on physical Android: fictional two-participant flow, unrelated-account denial, offline restart, reminder permission/delivery/cancellation, and camera denial fallback if implemented. Record commit, app ID, certificate fingerprint, APK digest and OS version without private keys.
+- [ ] Test idle backend recovery, consent/withdrawal, TalkBack, 200% text and screen size/contrast checks on device.
+- [ ] Complete `USER_TEST.md` with real tester, three tasks, two observed issues and actual fixes/retests. Capture genuine candidate screenshots, finalize `MILESTONE.md` rubric evidence and member-specific AI disclosures.
+- [ ] Verify `final` tag, exact green CI, signed production artifact and presentation. Preserve `m1` and `m2`.
+
+CI green on 9443671 is not final-tag CI.
