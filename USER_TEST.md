@@ -1,0 +1,62 @@
+# PeerLend user test
+
+## Session
+
+- Tester (name only with consent to publish; otherwise voluntary pseudonym and relevant role): pending.
+- Date, device/Android version, environment, commit and APK hash: pending.
+- Facilitator: Yonatan Getachew (planned).
+- Consent: explain that all accounts and loans are fictional, participation is voluntary, and screenshots/quotes are recorded only with permission. No real financial data, credentials or personal records in notes or screenshots.
+
+## Three tasks (15 minutes)
+
+Give each goal without click-by-click directions. Record success independently, success with prompting, failure, elapsed time, and exact confusion or error.
+
+| Task | Prompt | Observable success | Observed result |
+|---|---|---|---|
+| 1 · Compare loan terms | Find a fictional 1,000 ETB offer at 12% annually over three months and tell me total and instalments. | Locates offer and identifies 1,030 ETB, instalments 343.33 / 343.33 / 343.34 ETB. | Pending. |
+| 2 · Agree and record repayment | Request offer, have facilitator approve as lender, confirm, find schedule, record a fictional repayment, and have the other participant confirm. | Both participants confirm; balance changes only after confirmed repayment. | Pending. |
+| 3 · Control reminders and privacy | Find Settings, change reminders, explain how denied notifications behave, then decline AI consent and locate non-AI explanation. | Finds controls and understands fallback; records unavailable features as failures rather than simulating success. | Pending. |
+
+## Two actual findings and fixes
+
+| Issue | Observed behavior and consequence | Change, commit/PR and retest |
+|---|---|---|
+| 1 | Pending observation. | Pending. |
+| 2 | Pending observation. | Pending. |
+
+## Closing questions
+
+- Which step was hardest and why?
+- What was unclear about terms or confirmation?
+- What would improve the reminder or in-app due date?
+
+Record actual feedback, and link implemented fixes and retest evidence. If a finding remains unfixed, report it accurately.
+
+## Engineering walkthrough evidence (not human participant results)
+
+A real HTTPS verification on Dec 29 used fictional accounts only: [recorded results](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429). This was a backend walkthrough, rather than a human usability test or physical Android run.
+
+| Task | Observed result |
+|---|---|
+| Compare terms | HTTP 200, total 1,030 ETB and instalments 343.33 / 343.33 / 343.34 ETB; invalid terms returned 400. |
+| Agree and confirm loan | Signed-in publication, Firestore readback, request, approval and confirmation returned HTTP 200. An unrelated account received 403. |
+| Control explanation consent | Without consent: 403. With consent: HTTP 503 after approximately 2.69 seconds; no live AI result observed. Provider configuration/response needs diagnosis and live retest. |
+
+PR #17's second [CI run](https://github.com/123nol/peer_lend/actions/runs/52705274292) passed the backend checks, Flutter analysis, and 100 unit/widget tests, but one new permission-denial widget test failed before reaching Settings because its tap was not visible. The test was adjusted to use an authenticated fixture and the real Settings route before toggling the control. This is a test-harness correction, not a human usability finding. Fresh CI and actual physical Android checks are still needed.
+
+An attempted separate local interactive app run could not complete its toolchain setup. No new interactive walkthrough, tester identity, physical-device screenshots or human observations are claimed.
+
+### Follow-up verification (Dec 30, candidate `b101e18`)
+
+[GitHub Actions run 52705689814](https://github.com/123nol/peer_lend/actions/runs/52705689814): Flutter fatal-info analysis passed; 101 unit/widget tests passed (88.9% handwritten line coverage); the real Chrome integration harness completed all five tested story flows. The harness uses fictional in-memory identities/records and a fake HTTP preview. It is not the production app or a human user session.
+
+| Browser integration scenario | Result |
+|---|---|
+| S1: sign-in, correct an invalid credential, sign-out | Passed |
+| S2: invalid amount feedback, valid offer preview, publish | Passed |
+| S3: browse, view terms, send a request | Passed |
+| S4: lender approval, borrower confirmation, open loan | Passed |
+| S5: record and confirm repayment, balance changes only after other participant confirms | Passed |
+| Reminder permission-denial Settings widget with fake native service | Passed (part of 101 unit/widget tests) |
+
+The earlier missed-tap failure in the test harness was fixed and retested successfully. Real human observations and device acceptance remain explicitly pending. The separate local interactive run could not proceed because the dependency bootstrap was stopped for an unrelated cloud-metadata access risk. The prior 503 hosted AI problem remains open with its provider owner; the fallback is tested, not misreported as live AI.

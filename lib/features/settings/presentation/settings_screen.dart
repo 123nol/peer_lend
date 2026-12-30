@@ -2,6 +2,9 @@ import '../../../core/providers/demo_mode.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../explanations/presentation/explanation_consent.dart';
+import '../../reminders/data/device_reminder_service.dart';
+import '../../reminders/domain/repayment_reminders.dart';
+import '../../reminders/presentation/reminder_status_provider.dart';
 import 'preferences_controller.dart';
 import 'save_preferences.dart';
 
@@ -10,7 +13,6 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider);
-    final preferences = ref.watch(preferencesProvider);
     final mode = ref.watch(demoModeProvider);
     final persistent = ref.watch(usesPersistentAuthProvider);
     return PageBody(
@@ -42,15 +44,7 @@ class SettingsScreen extends ConsumerWidget {
         Panel(
           child: Column(
             children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Repayment reminders'),
-                subtitle: const Text(
-                  'Demo preference only. Device notifications are not scheduled yet.',
-                ),
-                value: preferences.reminders,
-                onChanged: (v) => savePreferences(context, ref, reminders: v),
-              ),
+              const _ReminderSwitch(),
               const Divider(),
               const ExplanationConsent(),
             ],
@@ -102,6 +96,55 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 24),
         const _SignOutButton(),
       ],
+    );
+  }
+}
+
+// Generated with OpenAI Codex; student review and individual explanation pending.
+class _ReminderSwitch extends ConsumerStatefulWidget {
+  const _ReminderSwitch();
+
+  @override
+  ConsumerState<_ReminderSwitch> createState() => _ReminderSwitchState();
+}
+
+class _ReminderSwitchState extends ConsumerState<_ReminderSwitch> {
+  bool _pending = false;
+
+  Future<void> _change(bool enabled) async {
+    final uid = ref.read(authProvider)?.id;
+    if (uid == null || _pending) return;
+    setState(() => _pending = true);
+    try {
+      if (enabled) {
+        await ref.read(reminderCoordinatorProvider).requestPermission();
+      }
+      if (!mounted || ref.read(authProvider)?.id != uid) return;
+      await savePreferences(context, ref, reminders: enabled);
+    } finally {
+      if (mounted) setState(() => _pending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = ref.watch(preferencesProvider.select((p) => p.reminders));
+    final status = ref.watch(reminderStatusProvider).value;
+    final message = !enabled
+        ? 'Off. Due dates remain visible in your loan schedule.'
+        : switch (status) {
+            ReminderStatus.scheduled =>
+              'Android reminders are enabled for unpaid due dates.',
+            ReminderStatus.denied => 'Notifications are blocked. Check Android notification settings or turn reminders off and on to retry. Due dates remain visible in your loans.',
+            ReminderStatus.unavailable => 'Device reminders are unavailable here. Check due dates in your loans.',
+            _ => 'Waiting for the current loan schedule. Due dates remain visible in your loans.',
+          };
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Repayment reminders'),
+      subtitle: Text(message),
+      value: enabled,
+      onChanged: _pending ? null : _change,
     );
   }
 }

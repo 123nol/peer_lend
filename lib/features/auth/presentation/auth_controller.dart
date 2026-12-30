@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../loans/data/local/loan_cache_providers.dart';
+import '../../reminders/data/device_reminder_service.dart';
 import '../../repayments/presentation/private_receipt_providers.dart';
 import '../data/in_memory_auth_repository.dart';
 import '../domain/app_user.dart';
@@ -25,11 +26,14 @@ final persistentSessionProvider = StreamProvider<AppUser?>((ref) {
 
 typedef ClearAccountCache = Future<void> Function(String uid);
 
-/// Closes the account reader and clears its cached loans when signing out.
+// AI-assisted reminder cancellation; student review pending.
+/// Clears device reminders, private receipts and cached loans for the account.
 final clearAccountCacheProvider = Provider<ClearAccountCache>((ref) {
-  final loans = ref.watch(loanCacheSessionsProvider);
+  final reminders = ref.watch(reminderCoordinatorProvider);
   final receipts = ref.watch(receiptVaultProvider);
+  final loans = ref.watch(loanCacheSessionsProvider);
   return (uid) async {
+    await reminders.clearForSignOut(uid);
     await receipts.close(uid);
     await loans.close(uid);
   };
