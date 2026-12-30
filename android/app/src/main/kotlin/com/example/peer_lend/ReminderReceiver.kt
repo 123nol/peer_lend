@@ -1,3 +1,4 @@
+// Generated with OpenAI Codex; student review and individual explanation pending.
 package com.example.peer_lend
 
 import android.Manifest

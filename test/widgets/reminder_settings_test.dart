@@ -1,6 +1,9 @@
+// Generated with OpenAI Codex; student review and individual explanation pending.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:peer_lend/core/router/app_router.dart';
+import 'package:peer_lend/features/auth/presentation/auth_controller.dart';
 import 'package:peer_lend/features/reminders/data/device_reminder_service.dart';
 import 'package:peer_lend/features/reminders/domain/repayment_reminders.dart';
 import 'package:peer_lend/main.dart';
@@ -14,6 +17,12 @@ void main() {
       overrides: [reminderServiceProvider.overrideWithValue(service)],
     );
     addTearDown(container.dispose);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    container.read(authProvider.notifier).signIn('abel@demo.test', 'demo1234');
+    container.read(routerProvider).go('/settings');
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -21,10 +30,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue as Abel'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
+    expect(find.text('Make yourself at home.'), findsOneWidget);
     final toggle = find.widgetWithText(SwitchListTile, 'Repayment reminders');
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);

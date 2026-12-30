@@ -1,3 +1,4 @@
+// Generated with OpenAI Codex; student review and individual explanation pending.
 import '../../loans/data/local/loan_snapshot.dart';
 import '../../repayments/domain/repayment.dart';
 

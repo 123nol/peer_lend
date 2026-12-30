@@ -1,3 +1,4 @@
+// Generated with OpenAI Codex; student review and individual explanation pending.
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';

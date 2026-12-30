@@ -33,3 +33,17 @@ Give each goal without click-by-click directions. Record success independently, 
 - What would improve the reminder or in-app due date?
 
 Record actual feedback, and link implemented fixes and retest evidence. If a finding remains unfixed, report it accurately.
+
+## Engineering walkthrough evidence (not human participant results)
+
+A real HTTPS verification on Dec 29 used fictional accounts only: [recorded results](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429). This was a backend walkthrough, rather than a human usability test or physical Android run.
+
+| Task | Observed result |
+|---|---|
+| Compare terms | HTTP 200, total 1,030 ETB and instalments 343.33 / 343.33 / 343.34 ETB; invalid terms returned 400. |
+| Agree and confirm loan | Signed-in publication, Firestore readback, request, approval and confirmation returned HTTP 200. An unrelated account received 403. |
+| Control explanation consent | Without consent: 403. With consent: HTTP 503 after approximately 2.69 seconds; no live AI result observed. Provider configuration/response needs diagnosis and live retest. |
+
+PR #17's second [CI run](https://github.com/123nol/peer_lend/actions/runs/52705274292) passed the backend checks, Flutter analysis, and 100 unit/widget tests, but one new permission-denial widget test failed before reaching Settings because its tap was not visible. The test was adjusted to use an authenticated fixture and the real Settings route before toggling the control. This is a test-harness correction, not a human usability finding. Fresh CI and actual physical Android checks are still needed.
+
+An attempted separate local interactive app run could not complete its toolchain setup. No new interactive walkthrough, tester identity, physical-device screenshots or human observations are claimed.

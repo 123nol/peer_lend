@@ -15,6 +15,7 @@ import '../widgets/ui.dart';
 import 'auth_routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  // AI-assisted reminder wiring; student review pending.
   // Keep the reminder reconciler running across all routes, including sign-out.
   ref.listen(reminderStatusProvider, (_, _) {});
   final refresh = ValueNotifier<int>(0);

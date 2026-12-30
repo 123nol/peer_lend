@@ -100,6 +100,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
+// Generated with OpenAI Codex; student review and individual explanation pending.
 class _ReminderSwitch extends ConsumerStatefulWidget {
   const _ReminderSwitch();
 

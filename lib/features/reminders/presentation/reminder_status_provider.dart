@@ -1,3 +1,4 @@
+// Generated with OpenAI Codex; student review and individual explanation pending.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/lending_providers.dart';

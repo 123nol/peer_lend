@@ -26,6 +26,7 @@ final persistentSessionProvider = StreamProvider<AppUser?>((ref) {
 typedef ClearAccountCache = Future<void> Function(String uid);
 
 /// Closes the account reader and clears its cached loans when signing out.
+// AI-assisted reminder cancellation; student review pending.
 final clearAccountCacheProvider = Provider<ClearAccountCache>((ref) {
   final reminders = ref.watch(reminderCoordinatorProvider);
   final sessions = ref.watch(loanCacheSessionsProvider);
