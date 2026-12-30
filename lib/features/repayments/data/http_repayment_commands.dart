@@ -16,7 +16,7 @@ class HttpRepaymentCommands implements RepaymentCommands {
   final AuthenticatedApi _api;
 
   @override
-  Future<void> record({
+  Future<String> record({
     required String loanId,
     required String instalmentId,
     required int amountMinor,
@@ -35,12 +35,16 @@ class HttpRepaymentCommands implements RepaymentCommands {
   );
 
   @override
-  Future<void> confirm({required String loanId, required String repaymentId}) =>
-      _post(['loans', loanId, 'repayments', repaymentId, 'confirm'], {});
+  Future<void> confirm({
+    required String loanId,
+    required String repaymentId,
+  }) async {
+    await _post(['loans', loanId, 'repayments', repaymentId, 'confirm'], {});
+  }
 
-  Future<void> _post(List<String> path, Map<String, Object> body) async {
+  Future<String> _post(List<String> path, Map<String, Object> body) async {
     try {
-      await _api.resultId(path, body, 'repaymentId');
+      return await _api.resultId(path, body, 'repaymentId');
     } on ApiFailure catch (failure) {
       throw RepaymentCommandFailure(failure.message);
     }

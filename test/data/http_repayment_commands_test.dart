@@ -7,7 +7,7 @@ import 'package:peer_lend/features/repayments/data/http_repayment_commands.dart'
 import 'package:peer_lend/features/repayments/domain/repayment_commands.dart';
 
 void main() {
-  Future<void> record(RepaymentCommands commands) => commands.record(
+  Future<String> record(RepaymentCommands commands) => commands.record(
     loanId: 'loan-1',
     instalmentId: 'instalment-1',
     amountMinor: 1200,
@@ -33,7 +33,7 @@ void main() {
     });
     addTearDown(client.close);
     final repository = commands(client);
-    await record(repository);
+    expect(await record(repository), 'saved');
     await repository.confirm(loanId: 'loan-1', repaymentId: 'saved');
 
     expect(requests.map((request) => request.url.path), [
