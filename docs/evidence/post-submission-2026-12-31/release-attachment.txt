@@ -1,0 +1,54 @@
+Release asset: https://github.com/123nol/peer_lend/releases/download/final/PeerLend-production-3604664.apk
+Checked 2026-12-31 EAT with Android build-tools 37.0.0.
+=== Release attachment identity ===
+Wed Dec 30 22:46:41 UTC 2026
+2027222baa973aa00f4cf2164c58cc644251b63948d47d9be782ca36851ea64c  PeerLend-production-3604664.apk
+63770066 bytes
+=== apksigner ===
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=PeerLend Release, O=PeerLend Team
+V2 Signer: certificate SHA-256 digest: c13f1f111a6e4d0e70b9e141cf087a5df6557e99eaa7f9869a8a93164cfba39c
+V2 Signer: certificate SHA-1 digest: 65bdfb55d3a43f6c45412f0f35e579845d2a72fb
+V2 Signer: certificate MD5 digest: b555b6608f3e484701a1099c595942dd
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 3072
+V2 Signer: public key SHA-256 digest: 2b3c2cc3c4669ee74e5d0d8eccc90e3a73e14f7c10d67f008150e3cecd223bba
+V2 Signer: public key SHA-1 digest: e16751eaa2e5e357aa20bc629d8ce52f30bbecbe
+V2 Signer: public key MD5 digest: a4347ce0439d3cbd965ea988c75d38ce
+
+$ aapt2 dump badging APK (selected fields)
+package: name='com.peerlend.app' versionCode='1' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'24'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.CAMERA'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='com.google.android.providers.gsf.permission.READ_GSERVICES'
+uses-permission: name='com.peerlend.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application: label='PeerLend' icon='res/9w.png'
+launchable-activity: name='com.example.peer_lend.MainActivity'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86_64'
+
+$ aapt2 dump xmltree APK --file AndroidManifest.xml (application properties)
+      E: application (line=52)
+        A: http://schemas.android.com/apk/res/android:label(0x01010001)="PeerLend" (Raw: "PeerLend")
+        A: http://schemas.android.com/apk/res/android:icon(0x01010002)=@0x7f0c0000
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.app.Application" (Raw: "android.app.Application")
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+        A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=false
+        A: http://schemas.android.com/apk/res/android:fullBackupContent(0x010104eb)=false
+        A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+        A: http://schemas.android.com/apk/res/android:appComponentFactory(0x0101057a)="androidx.core.app.CoreComponentFactory" (Raw: "androidx.core.app.CoreComponentFactory")
+        A: http://schemas.android.com/apk/res/android:dataExtractionRules(0x0101063e)=@0x7f110002
+          E: activity (line=62)
+
+No application-debuggable line in badging; no explicit debuggable declaration in application manifest (default false). No installation or launch was performed.

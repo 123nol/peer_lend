@@ -152,3 +152,77 @@ The fresh hosted public and consent retest is recorded in [AI_FEATURE.md](AI_FEA
 - Record real accessibility and reminder scheduling/cancellation observations, with natural reminder delivery pending unless genuinely observed on the exact build.
 - Resolve/retest the live AI 503; record the actual outcome along with sanitized deployment information.
 - Verify the final candidate CI, immutable final tag, signed production attachment and presentation materials; preserve m1/m2. Reconcile the rubric score and individual declarations with actual evidence.
+
+## Post-submission verification — 31 December 2026 (EAT)
+
+**Historical submission preserved.** `final` and `main` resolved to [`18e46f0`](https://github.com/123nol/peer_lend/commit/18e46f06e0b035ec96f2422f5806c7e06bc0b642) at the start of this review. The tagged, submitted group estimate remains **60.00/100**. This is supplemental evidence from a new branch; it does not change the tag, publication date, signed release, grading or instructor acceptance. The submitted [tag CI](https://github.com/123nol/peer_lend/actions/runs/52847457702) passed all three jobs, exact commit checkout confirmed in the logs: clean analyzer (9.2s), 119 Flutter unit/widget tests, 2,208/2,542 handwritten lines (86.9%), browser S1–S5, 26 Node tests, three emulator tests, and development debug APK. The [attached production APK](https://github.com/123nol/peer_lend/releases/tag/final) was independently downloaded, SHA-256 and RSA-3072 v2 signature verified, with package and manifest identity confirmed. See [RELEASE.md](RELEASE.md#post-submission-release-attachment-verification--31-december-2026-eat). Installation of this exact APK remains unverified.
+
+### Fresh source checks
+
+Clean checkout of exact `final`, 31 December, Flutter 3.47.7 / Dart 3.13.5 on Linux x86-64. Online pub resolution stalled and was stopped, including a 45-second retry (exit 124). Exact missing pub archives were downloaded and their SHA-256 values checked against the lockfile; the locked offline command succeeded with no dependency drift. Analysis/test commands used the same locked packages without reentering online pub resolution. Do not describe these as successful unrestricted online commands.
+
+```text
+$ flutter pub get --offline --enforce-lockfile
+Got dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+exit=0
+
+$ flutter analyze --fatal-infos --no-pub
+No issues found! (ran in 13.5s)
+exit=0
+
+$ flutter test --no-pub --coverage --reporter expanded
+00:25 +119: All tests passed!
+exit=0
+
+$ bash tool/check_line_coverage.sh
+2208 of 2542 handwritten lines covered (86.9%)
+exit=0
+```
+
+Tracked tree remained clean. [Actual command output](docs/evidence/post-submission-2026-12-31/final-source-checks.txt).
+
+### Follow-up source and tests
+
+The tested code tree is [`7cabca4`](https://github.com/123nol/peer_lend/commit/7cabca4f1f81322276a1720b82dc2ab77ca8a67c); exact Git tree `a45531a3675bed1d0c0951ac56623393c77ee850`, verified against the local tree after testing. Changes:
+- Home distinguishes pending/failed request data from actual zero; Requests handles a confirmed loan's pending/failed/missing read with feedback and retry. Regression tests fail against the original two widgets, pass after correction.
+- Settings no longer incorrectly denies local receipt photo storage, and its demo-state dropdown expands at 360px / 200% scale (original 11px overflow).
+- Additional tests cover remote offer edit/explanation states, confirmed-request loan state, stale HTTP 409, malformed stored preference data, session restore error/retry, privacy disclosure, and the 13 normal app/auth routes at 360/900px and 1×/2× text scale.
+- Extended S1–S5 fixture integration to S6 denied reminder permission, S7 private receipt + account cleanup, and S8 consent, permitted fictional mock reply, 503 fallback/retry and withdrawal. All eight scenarios passed in a temporary Flutter host harness; Chrome compiled and served but the sandbox could not initiate a WebDriver session. This is not a live app/provider/native-device test; GitHub PR CI must verify actual browser integration.
+
+```text
+$ flutter pub get --offline --enforce-lockfile
+Got dependencies!
+
+$ flutter analyze --fatal-infos --no-pub
+No issues found! (ran in 9.9s)
+
+$ flutter test --no-pub --coverage --reporter expanded
+00:18 +135: All tests passed!
+
+$ bash tool/check_line_coverage.sh
+2237 of 2556 handwritten lines covered (87.5%)
+```
+
+[Combined source checks](docs/evidence/post-submission-2026-12-31/follow-up-source-checks.txt), [regression results](docs/evidence/post-submission-2026-12-31/regression-results.txt), and [screen-by-screen state audit](DATA_STATE_AUDIT.md). The final-tag workflow remains historical evidence; the follow-up PR run will verify the changed candidate. Source inspection found no tracked Google services JSON, keystore, Admin secret, `.env` or private-key markers in the current tree using filename/content-pattern checks. This is not a claim of exhaustive historical secret scanning. Firebase/REST interfaces, account-scoped Drift restart tests, and the tagged rules tests support the data criterion.
+
+### Proposed supplemental rubric estimate (team confirmation required)
+
+Levels are conjunctive; this is a conservative draft for review using the evidence above, not an awarded mark or a rewrite of the submitted 60.00. Scores still dependent on team confirmation or manual evidence remain provisional. The candidate's code differs from the signed APK; the instructor decides whether to accept supplemental work.
+
+| Area | Points | Draft level | Draft points | Evidence and remaining limitation |
+|---|---:|---:|---:|---|
+| Functionality | 20 | 2 | 10.00 | Lending flows and earlier camera walkthrough established; S8 actual hosted provider response still 503, S6 physical delivery unverified. |
+| Architecture and code quality | 15 | 3 (carry-forward, provisional) | 11.25 | Feature-first interfaces/Riverpod and clean analyze; exhaustive widget business-logic audit is not established. |
+| Data and backend | 15 | 4 (proposed) | 15.00 | Screen audit and dependent-state fixes, Drift file reopen, REST/Firebase interfaces, limited key scan and final-tag rules tests support the level. Physical-device offline restart remains separate. |
+| Testing | 15 | 2 (conservative pending review) | 7.50 | 135/135, 87.5%, tagged CI green, eight fixture story scenarios pass on host; new browser CI and comprehensive repository/screen failure-path coverage need acceptance before a higher level. |
+| Device feature | 5 | 4 (carry-forward, conditional) | 5.00 | Receipt camera interface/fake tests for denial/permanent denial/unavailable/cancelled/failed and captured case; prior physical denial/capture only on `cf447ff`; rebuilt APK device acceptance remains pending. |
+| AI feature | 5 | 2 | 2.50 | Consent, disclosure, constrained wording and slow/refused/wrong-output tests; consenting live provider remains unverified, fallbacks not counted as AI success. |
+| User experience/accessibility | 10 | 3 (proposed) | 7.50 | Consistent theme, 13 route/layout checks at 360/900px and contrast/labels in sampled viewports, responsive Settings fix; no exhaustive device/TalkBack acceptance. |
+| Documentation | 5 | 2 | 2.50 | README/screenshots/architecture, decisions, disclosure addendum; members must confirm their own changes and declarations, real user-test observations outstanding. |
+| Process | 5 | 2 | 2.50 | `m1`, `m2`, `final` exist and all four authored merged PRs; no review by Sitotaw found on another member's #12–#19, earlier milestone review gaps remain. |
+| Release | 5 | 3 (proposed) | 3.75 | Distinct development/production application IDs and configured endpoints; downloaded signed production attachment verified, privacy paths documented; default launcher/splash and exact physical installation remain to be accepted. |
+| **Working total** | **100** | | **67.50** | Draft uplift of 7.50 from post-submission source, test and binary evidence, not a change to the final-tag score. |
+
+**What still needs team evidence:** current consenting hosted AI HTTP 200 with `source: ai` or diagnosed 503; exact rebuilt APK device check with two participants, confirmed balance and receipt cleanup; offline restart, reminder delivery, TalkBack/200% physical checks; actual consenting three-task user session plus two real issues/fixes/retests; member-specific disclosure and authentic review records; presentation material. See [USER_TEST.md](USER_TEST.md) (human observations pending), [AI_FEATURE.md](AI_FEATURE.md) (last hosted retest), [AI_USAGE.md](AI_USAGE.md) (pending member confirmation) and [ACCESSIBILITY.md](ACCESSIBILITY.md). No live accounts, service configuration, release keystore or final tag changed in this follow-up.

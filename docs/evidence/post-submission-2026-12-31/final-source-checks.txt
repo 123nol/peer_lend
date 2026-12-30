@@ -1,0 +1,160 @@
+2026-12-31T01:47:43,006611494+03:00
+18e46f06e0b035ec96f2422f5806c7e06bc0b642
+Flutter 3.47.7 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision abaf9c5237 (3 months ago) • 2026-10-08 09:51:21 -0700
+Engine • hash d8a2d6c768c334d53e16277f837970ffa1e2de81 (revision deb287481e) (2 months ago) • 2026-10-07 17:09:12.000Z
+Tools • Dart 3.13.5 • DevTools 2.60.0
+Linux x86_64
+
+$ flutter pub get (cached online retry; timed out)
+Resolving dependencies...
+Failed to update packages.
+exit=124
+
+$ flutter pub get --offline --enforce-lockfile
+Resolving dependencies...
+Downloading packages...
+  meta 1.18.3 (1.19.0 available)
+  process 5.0.5 (5.0.6 available)
+  vector_math 2.4.0 (2.4.3 available)
+  webdriver 3.1.0 (3.2.0 available)
+Got dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+exit=0
+
+$ flutter analyze --fatal-infos --no-pub
+Analyzing repo...
+No issues found! (ran in 13.5s)
+exit=0
+
+$ flutter test --no-pub --coverage --reporter expanded
+00:00 +0: loading test/core/config/app_configuration_test.dart
+00:00 +0: test/core/config/app_configuration_test.dart: development Android uses only emulator options
+00:00 +1: test/core/config/app_configuration_test.dart: web stays on emulator by default
+00:00 +2: test/core/config/app_configuration_test.dart: production uses registered Android Firebase and exact HTTPS API
+00:00 +3: test/core/config/app_configuration_test.dart: production never accepts insecure or unrelated endpoints
+00:00 +4: test/core/config/app_configuration_test.dart: production refuses missing or mismatched client registration
+00:01 +5: test/providers/request_loan_workflow_test.dart: lender approval and borrower confirmation create exactly one loan
+00:01 +6: test/providers/repayment_reminders_test.dart: plans future unpaid due days only; deduplicates and scopes to account
+00:01 +7: test/providers/repayment_reminders_test.dart: UTC midnight dates retain their calendar components
+00:01 +8: test/providers/repayment_reminders_test.dart: reconciles changed due dates, dedupes and cancels on disable
+00:01 +9: test/providers/repayment_reminders_test.dart: permission is requested explicitly; denial preserves in-app fallback
+00:01 +10: test/providers/repayment_reminders_test.dart: sign-out cancels and a late refresh cannot restore old alarms
+00:01 +11: test/providers/repayment_reminders_test.dart: unavailable data does not overwrite an established schedule
+00:01 +12: test/providers/repayment_reminders_test.dart: fresh coordinator preserves a same-account schedule while offline
+00:01 +13: test/providers/repayment_reminders_test.dart: fresh coordinator never adopts a different or unknown schedule
+00:01 +14: test/providers/repayment_reminders_test.dart: session restoration loading is not a confirmed sign-out
+00:01 +15: test/providers/repayment_reminders_test.dart: platform scheduling failure is reported as unavailable
+00:02 +16: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +17: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +18: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +19: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +20: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +21: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +22: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +23: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +24: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +25: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +26: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +27: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:03 +28: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:04 +29: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:04 +30: test/widget_test.dart: quick demo sign-in and sign-out update the route
+00:05 +31: test/repayment_preview_test.dart: a timed out preview can be retried with the same terms
+00:05 +32: test/repayment_preview_test.dart: a timed out preview can be retried with the same terms
+00:05 +33: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:06 +34: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:06 +35: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:07 +36: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:07 +37: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:07 +38: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:07 +39: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:08 +40: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:09 +41: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:09 +42: test/navigation/cached_loan_views_test.dart: /home shows loading, empty, data and error
+00:09 +43: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:10 +44: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:10 +45: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:11 +46: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:11 +47: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:11 +48: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:12 +49: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:12 +50: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:12 +51: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:13 +52: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:13 +53: test/accessibility/week14_audit_test.dart: /offers — Android touch targets
+00:14 +54: test/accessibility/week14_audit_test.dart: /offers — Android touch targets
+00:14 +55: test/accessibility/week14_audit_test.dart: /offers — Android touch targets
+00:14 +56: test/accessibility/week14_audit_test.dart: /offers — Android touch targets
+00:14 +57: test/accessibility/week14_audit_test.dart: /offers — Android touch targets
+00:14 +58: test/navigation/repayment_form_test.dart: camera cancelled keeps private typed note usable
+00:15 +59: test/navigation/repayment_form_test.dart: camera cancelled keeps private typed note usable
+00:15 +60: test/navigation/app_navigation_test.dart: offer requests lead to Loan Detail after confirmation
+00:15 +61: test/navigation/app_navigation_test.dart: offer requests lead to Loan Detail after confirmation
+00:15 +62: test/navigation/repayment_form_test.dart: camera failed keeps private typed note usable
+00:15 +63: test/navigation/repayment_form_test.dart: camera failed keeps private typed note usable
+00:15 +64: test/navigation/repayment_form_test.dart: camera failed keeps private typed note usable
+00:16 +65: test/navigation/repayment_form_test.dart: camera failed keeps private typed note usable
+00:16 +66: test/navigation/app_navigation_test.dart: auth links keep a requested offer through recovery and signup
+00:16 +67: test/navigation/app_navigation_test.dart: auth links keep a requested offer through recovery and signup
+00:16 +68: test/navigation/repayment_form_test.dart: leaving the form discards the unsaved draft
+00:17 +69: test/navigation/repayment_form_test.dart: leaving the form discards the unsaved draft
+00:17 +70: test/navigation/repayment_form_test.dart: leaving the form discards the unsaved draft
+00:17 +71: test/navigation/repayment_form_test.dart: leaving the form discards the unsaved draft
+00:17 +72: test/accessibility/week14_audit_test.dart: /loans/loan-demo/repayments/new — tap target labels
+00:17 +73: test/accessibility/week14_audit_test.dart: /loans/loan-demo/repayments/new — tap target labels
+00:17 +74: test/navigation/app_navigation_test.dart: invalid IDs and unauthorized edit routes show a recovery screen
+00:17 +75: test/accessibility/week14_audit_test.dart: /loans/loan-demo/repayments/new — text contrast
+00:17 +76: test/accessibility/week14_audit_test.dart: /loans/loan-demo/repayments/new — text contrast
+00:17 +77: test/navigation/app_navigation_test.dart: empty, error, loading and offline previews render
+00:18 +78: test/navigation/app_navigation_test.dart: empty, error, loading and offline previews render
+00:18 +79: test/navigation/app_navigation_test.dart: empty, error, loading and offline previews render
+00:18 +80: test/navigation/app_navigation_test.dart: empty, error, loading and offline previews render
+00:18 +81: test/navigation/app_navigation_test.dart: empty, error, loading and offline previews render
+00:18 +82: test/navigation/app_navigation_test.dart: empty, error, loading and offline previews render
+00:18 +83: test/navigation/app_navigation_test.dart: empty, error, loading and offline previews render
+00:18 +84: test/accessibility/week14_audit_test.dart: offer controls name their lending context
+00:18 +85: test/navigation/app_navigation_test.dart: explanation is shown only after consent
+00:18 +86: test/navigation/app_navigation_test.dart: explanation is shown only after consent
+00:19 +87: test/navigation/app_navigation_test.dart: explanation is shown only after consent
+00:19 +88: test/navigation/app_navigation_test.dart: explanation is shown only after consent
+00:19 +89: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +90: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +91: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +92: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +93: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +94: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +95: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +96: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:19 +97: test/accessibility/week14_audit_test.dart: repayment at 200% shows entire instalment and saves
+00:20 +98: test/navigation/app_navigation_test.dart: small phone with enlarged text has no layout exceptions
+00:20 +99: test/navigation/app_navigation_test.dart: wide screen uses the navigation rail
+00:20 +100: test/data/firebase_auth_repository_test.dart: FirebaseAuthRepository maps sign-in and uses the email when the display name is blank
+00:20 +101: test/data/firebase_auth_repository_test.dart: FirebaseAuthRepository waits for the registration profile before emitting the session
+00:20 +102: test/data/firebase_auth_repository_test.dart: FirebaseAuthRepository maps invalid Firebase credentials to AuthFailure
+00:20 +103: test/data/firebase_auth_repository_test.dart: FirebaseAuthRepository discards an ID token if the user signs out while it loads
+00:20 +104: loading test/data/http_repayment_preview_repository_test.dart
+00:22 +104: test/data/http_repayment_preview_repository_test.dart: HttpRepaymentPreviewRepository posts the terms and decodes the repayment preview
+00:22 +105: test/data/http_offer_commands_test.dart: offer writes send a token and carry the operation or terms revision
+00:22 +106: test/data/http_repayment_preview_repository_test.dart: HttpRepaymentPreviewRepository reports a failed HTTP status with the preview endpoint
+00:22 +107: test/data/http_repayment_preview_repository_test.dart: HttpRepaymentPreviewRepository rejects a response with a non-integer instalment
+00:22 +108: test/data/http_repayment_preview_repository_test.dart: HttpRepaymentPreviewRepository propagates a transport failure
+00:22 +109: test/data/http_repayment_preview_repository_test.dart: HttpRepaymentPreviewRepository times out after eight seconds without a response
+00:22 +110: test/data/http_repayment_preview_repository_test.dart: HttpRepaymentPreviewRepository times out after eight seconds without a response
+00:22 +111: test/data/http_repayment_commands_test.dart: requires a session before posting
+00:22 +112: test/data/http_repayment_commands_test.dart: does not treat failed or malformed responses as success
+00:22 +113: test/data/http_repayment_commands_test.dart: translates a connection failure into a user-facing failure
+00:22 +114: test/data/explanation_test.dart: old simulation opt-in does not grant provider consent
+00:22 +115: test/data/explanation_test.dart: withdrawal before or during token refresh prevents sending terms
+00:22 +116: test/data/explanation_test.dart: rejects provider failures, malformed output, amounts and timeouts
+00:22 +117: test/data/explanation_test.dart: consent gates requests, AI attribution, retry and local fallback
+00:24 +118: test/widgets/reminder_settings_test.dart: permission denial is shown without losing the preference
+00:25 +119: All tests passed!
+exit=0
+
+$ bash tool/check_line_coverage.sh
+2208 of 2542 handwritten lines covered (86.9%)
+exit=0
+
+Tracked git status after checks: empty.
