@@ -28,7 +28,8 @@ class HomeScreen extends ConsumerWidget {
         .where((l) => loanBalance(l, repayments) == 0)
         .toList();
     final balance = loans.fold(0, (sum, l) => sum + loanBalance(l, repayments));
-    final requests = (ref.watch(visibleRequestsProvider).value ?? [])
+    final requestRead = ref.watch(visibleRequestsProvider);
+    final requests = (requestRead.value ?? [])
         .where(
           (r) =>
               r.status == RequestStatus.pending ||
@@ -72,9 +73,26 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '${active.length} active loans · $requests open requests',
+                      requestRead.hasError || !requestRead.hasValue
+                          ? '${active.length} active loans'
+                          : '${active.length} active loans · $requests open requests',
                       style: const TextStyle(color: Color(0xFFD6E7DA)),
                     ),
+                    if (requestRead.hasError)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: ref.read(retryRequestsProvider),
+                        child: const Text(
+                          'Could not load open requests. Try again',
+                        ),
+                      )
+                    else if (!requestRead.hasValue)
+                      const Text(
+                        'Loading open requests…',
+                        style: TextStyle(color: Color(0xFFD6E7DA)),
+                      ),
                     const SizedBox(height: 24),
                     FilledButton.tonalIcon(
                       onPressed: () => context.go('/offers'),

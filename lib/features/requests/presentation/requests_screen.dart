@@ -137,30 +137,40 @@ class RequestsScreen extends ConsumerWidget {
                                 )
                               else if (request.status ==
                                   RequestStatus.confirmed)
-                                OutlinedButton(
-                                  onPressed:
-                                      loanBook.value?.snapshot.loans.any(
+                                if (loanBook.hasError || !loanBook.hasValue)
+                                  readStatus(
+                                    loanBook,
+                                    ref.read(refreshLoansProvider),
+                                    'the confirmed loan',
+                                  )
+                                else if (!loanBook.requireValue.snapshot.loans
+                                    .any(
+                                      (item) =>
+                                          item.loan.requestId == request.id,
+                                    ))
+                                  TextButton(
+                                    onPressed: ref.read(refreshLoansProvider),
+                                    child: const Text(
+                                      'Confirmed loan unavailable. Refresh',
+                                    ),
+                                  )
+                                else
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      final loan = loanBook
+                                          .requireValue
+                                          .snapshot
+                                          .loans
+                                          .firstWhere(
                                             (item) =>
                                                 item.loan.requestId ==
                                                 request.id,
-                                          ) !=
-                                          true
-                                      ? null
-                                      : () {
-                                          final loan = loanBook
-                                              .requireValue
-                                              .snapshot
-                                              .loans
-                                              .firstWhere(
-                                                (item) =>
-                                                    item.loan.requestId ==
-                                                    request.id,
-                                              )
-                                              .loan;
-                                          context.push('/loans/${loan.id}');
-                                        },
-                                  child: const Text('View confirmed loan'),
-                                )
+                                          )
+                                          .loan;
+                                      context.push('/loans/${loan.id}');
+                                    },
+                                    child: const Text('View confirmed loan'),
+                                  )
                               else
                                 Text(
                                   request.status == RequestStatus.declined

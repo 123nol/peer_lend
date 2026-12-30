@@ -18,6 +18,7 @@ const _borrower = AppUser(
 class _SessionRepository implements PersistentAuthRepository {
   final _sessions = StreamController<AppUser?>.broadcast();
   final calls = <String>[];
+  int watches = 0;
   AppUser? _currentUser;
 
   void emit(AppUser? user) {
@@ -25,8 +26,13 @@ class _SessionRepository implements PersistentAuthRepository {
     _sessions.add(user);
   }
 
+  void emitFailure() => _sessions.addError(StateError('Session unavailable'));
+
   @override
-  Stream<AppUser?> watchSession() => _sessions.stream;
+  Stream<AppUser?> watchSession() {
+    watches++;
+    return _sessions.stream;
+  }
 
   @override
   Future<String?> idToken() async =>
@@ -86,6 +92,43 @@ void main() {
       '/loans/loan-demo?source=restored',
     );
     expect(await container.read(authIdTokenProvider)(), 'fixture-token');
+  });
+
+  testWidgets('session restore failure keeps the protected link and retries', (
+    tester,
+  ) async {
+    final repository = _SessionRepository();
+    addTearDown(repository.close);
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [authRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const PeerLendApp(),
+      ),
+    );
+    final router = container.read(routerProvider);
+    router.go('/loans/loan-demo?source=retry');
+    await tester.pump();
+    repository.emitFailure();
+    await tester.pumpAndSettle();
+    expect(find.text('Could not restore your session.'), findsOneWidget);
+    expect(find.text('Every step, in view.'), findsNothing);
+    final priorWatches = repository.watches;
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    await tester.pump();
+    expect(repository.watches, greaterThan(priorWatches));
+    repository.emit(_borrower);
+    await tester.pumpAndSettle();
+    expect(find.text('Every step, in view.'), findsOneWidget);
+    expect(
+      router.routeInformationProvider.value.uri.toString(),
+      '/loans/loan-demo?source=retry',
+    );
   });
 
   testWidgets('anonymous session signs in at the link and clears on sign-out', (

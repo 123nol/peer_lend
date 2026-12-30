@@ -7,6 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:peer_lend/core/router/app_router.dart';
+import 'package:peer_lend/core/data/authenticated_api.dart';
+import 'package:peer_lend/core/providers/lending_providers.dart';
+import 'package:peer_lend/features/reminders/data/device_reminder_service.dart';
+import 'package:peer_lend/features/reminders/domain/repayment_reminders.dart';
+import 'package:peer_lend/features/repayments/domain/private_receipt.dart';
+import 'package:peer_lend/features/repayments/presentation/private_receipt_providers.dart';
 import 'package:peer_lend/features/offers/data/http_repayment_preview_repository.dart';
 import 'package:peer_lend/features/offers/presentation/repayment_preview_provider.dart';
 import 'package:peer_lend/features/requests/presentation/request_controller.dart';
@@ -124,17 +130,155 @@ void main() {
     await _tap(tester, 'Confirm repayment');
     expect(find.text('676.67 ETB'), findsOneWidget);
   });
+
+  // These browser journeys deliberately replace native services with fixtures.
+  // They do not establish physical camera/alarm or live AI provider success.
+  testWidgets('S6 denied reminder permission keeps due dates available', (
+    tester,
+  ) async {
+    final reminders = _DeniedReminderService();
+    final app = await _start(
+      tester,
+      email: _borrowerEmail,
+      reminders: reminders,
+    );
+    await _tap(tester, 'Settings');
+    final toggle = find.widgetWithText(SwitchListTile, 'Repayment reminders');
+    await _tapFinder(tester, toggle);
+    expect(reminders.requests, 1);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(find.textContaining('Notifications are blocked'), findsOneWidget);
+    expect(reminders.scheduled, isEmpty);
+
+    await _openDemoLoan(tester, app);
+    expect(find.text('Every step, in view.'), findsOneWidget);
+    expect(find.textContaining('343.33 ETB'), findsWidgets);
+
+    await _tap(tester, 'Settings');
+    await _tapFinder(tester, toggle);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(reminders.scheduled, isEmpty);
+  });
+
+  testWidgets(
+    'S7 saves private receipt for recorder and clears it at sign-out',
+    (tester) async {
+      final app = await _start(
+        tester,
+        email: _borrowerEmail,
+        camera: const _ReceiptCamera(),
+      );
+      await _openDemoLoan(tester, app);
+      await _tap(tester, 'Record repayment');
+      await _tapFinder(tester, find.byType(DropdownButtonFormField<String>));
+      await _tapFinder(
+        tester,
+        find.textContaining('343.33 ETB').hitTestable().first,
+      );
+      await _enter(tester, 'Amount (ETB)', '10');
+      await _enter(tester, 'Payment date', '2025-01-01');
+      await _enter(
+        tester,
+        'Private receipt note (optional)',
+        'Fictional receipt',
+      );
+      await _tap(tester, 'Capture receipt');
+      expect(find.text('Photo attached to this draft.'), findsOneWidget);
+      await _tap(tester, 'Save repayment record');
+      expect(find.text('Fictional receipt'), findsOneWidget);
+      expect(
+        find.text('Private receipt · only on this device'),
+        findsOneWidget,
+      );
+
+      await _switchAccount(tester, _lenderEmail);
+      await _openDemoLoan(tester, app);
+      expect(find.text('Fictional receipt'), findsNothing);
+      expect(find.text('Confirm repayment'), findsOneWidget);
+      await _switchAccount(tester, _borrowerEmail);
+      await _openDemoLoan(tester, app);
+      expect(find.text('Fictional receipt'), findsNothing);
+    },
+  );
+
+  testWidgets('S8 consent gates AI and failure leaves deterministic schedule', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    const response =
+        'Simple interest uses the original amount. The final payment includes rounding.';
+    final client = MockClient((request) async {
+      requests.add(request);
+      if (requests.length == 1) {
+        return http.Response(
+          jsonEncode({'source': 'ai', 'explanation': response}),
+          200,
+        );
+      }
+      return http.Response('{"error":"explanation_unavailable"}', 503);
+    });
+    addTearDown(client.close);
+    final app = await _start(
+      tester,
+      email: _borrowerEmail,
+      explanationApi: AuthenticatedApi(
+        client,
+        Uri.parse('https://peer-lend.example.test/'),
+        () async => 'fictional-token',
+      ),
+    );
+    app.read(routerProvider).go('/offers/offer-1/explanation');
+    await tester.pumpAndSettle();
+    final consent = find.widgetWithText(
+      SwitchListTile,
+      'Allow AI explanations',
+    );
+    expect(requests, isEmpty);
+    await _tapFinder(tester, consent);
+    expect(requests, hasLength(1));
+    expect(requests.single.url.path, '/explanations');
+    expect(jsonDecode(requests.single.body), {
+      'consent': true,
+      'principalMinor': 100000,
+      'annualRateBps': 1200,
+      'months': 3,
+    });
+    expect(find.text(response), findsOneWidget);
+    expect(find.textContaining('AI-selected wording'), findsOneWidget);
+
+    await _tapFinder(tester, consent);
+    expect(find.text(response), findsNothing);
+    expect(requests, hasLength(1));
+    await _tapFinder(tester, consent);
+    expect(requests, hasLength(2));
+    expect(find.textContaining('AI unavailable'), findsOneWidget);
+    expect(find.text('Calculated schedule'), findsOneWidget);
+    await _tap(tester, 'Retry explanation');
+    expect(requests, hasLength(3));
+    await _tapFinder(tester, consent);
+    expect(requests, hasLength(3));
+    expect(find.textContaining('AI unavailable'), findsNothing);
+    expect(find.text('Calculated schedule'), findsOneWidget);
+  });
 }
 
 Future<ProviderContainer> _start(
   WidgetTester tester, {
   String? email,
   void Function(http.Request)? onPreviewRequest,
+  ReminderService? reminders,
+  ReceiptCamera? camera,
+  AuthenticatedApi? explanationApi,
 }) async {
   tester.testTextInput.register();
   addTearDown(tester.testTextInput.unregister);
   final app = ProviderContainer(
     overrides: [
+      if (reminders != null)
+        reminderServiceProvider.overrideWithValue(reminders),
+      if (camera != null) receiptCameraProvider.overrideWithValue(camera),
+      if (explanationApi != null)
+        authenticatedApiProvider.overrideWithValue(explanationApi),
       repaymentPreviewRepositoryProvider.overrideWith((ref) {
         final client = MockClient((request) async {
           onPreviewRequest?.call(request);
@@ -203,4 +347,34 @@ Future<void> _tapFinder(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.tap(finder);
   await tester.pumpAndSettle();
+}
+
+class _DeniedReminderService implements ReminderService {
+  int requests = 0;
+  List<DateTime> scheduled = [];
+  @override
+  Future<ReminderPermission> permission({bool request = false}) async {
+    if (request) requests++;
+    return ReminderPermission.denied;
+  }
+
+  @override
+  Future<bool> ownsSchedule(String uid) async => false;
+  @override
+  Future<void> replace(List<DateTime> triggerTimes, {String? owner}) async {
+    scheduled = List.of(triggerTimes);
+  }
+}
+
+class _ReceiptCamera implements ReceiptCamera {
+  const _ReceiptCamera();
+  @override
+  Future<ReceiptCapture> capture() async => ReceiptCapture(
+    CaptureStatus.captured,
+    photo: base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=',
+    ),
+  );
+  @override
+  Future<bool> openPermissionSettings() async => true;
 }
