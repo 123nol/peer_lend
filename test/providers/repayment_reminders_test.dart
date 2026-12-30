@@ -208,11 +208,8 @@ void main() {
     'fresh coordinator preserves a same-account schedule while offline',
     () async {
       final service = _FakeReminders();
-      await ReminderCoordinator(service).reconcile(
-        uid: 'borrower',
-        enabled: true,
-        triggerTimes: [day2],
-      );
+      await ReminderCoordinator(service)
+          .reconcile(uid: 'borrower', enabled: true, triggerTimes: [day2]);
       final priorCalls = service.replacements.length;
       final restored = ReminderCoordinator(service);
       expect(
@@ -245,11 +242,8 @@ void main() {
           ..pending = [day2]
           ..owner = owner;
         expect(
-          await ReminderCoordinator(service).reconcile(
-            uid: 'new',
-            enabled: true,
-            triggerTimes: null,
-          ),
+          await ReminderCoordinator(service)
+              .reconcile(uid: 'new', enabled: true, triggerTimes: null),
           ReminderStatus.waitingForLoans,
         );
         expect(service.pending, isEmpty);
