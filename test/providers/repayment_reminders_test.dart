@@ -258,43 +258,40 @@ void main() {
     },
   );
 
-  test(
-    'session restoration loading is not a confirmed sign-out',
-    () async {
-      final session = StreamController<AppUser?>();
-      addTearDown(session.close);
-      final service = _FakeReminders()
-        ..pending = [day2]
-        ..owner = 'borrower';
-      final container = ProviderContainer(
-        overrides: [
-          reminderServiceProvider.overrideWithValue(service),
-          usesPersistentAuthProvider.overrideWithValue(true),
-          persistentSessionProvider.overrideWith((ref) => session.stream),
-        ],
-      );
-      addTearDown(container.dispose);
-      final subscription = container.listen(reminderStatusProvider, (_, _) {});
-      addTearDown(subscription.close);
-      expect(
-        await container.read(reminderStatusProvider.future),
-        ReminderStatus.waitingForLoans,
-      );
-      expect(service.pending, [day2]);
-      expect(service.replacements, isEmpty);
+  test('session restoration loading is not a confirmed sign-out', () async {
+    final session = StreamController<AppUser?>();
+    addTearDown(session.close);
+    final service = _FakeReminders()
+      ..pending = [day2]
+      ..owner = 'borrower';
+    final container = ProviderContainer(
+      overrides: [
+        reminderServiceProvider.overrideWithValue(service),
+        usesPersistentAuthProvider.overrideWithValue(true),
+        persistentSessionProvider.overrideWith((ref) => session.stream),
+      ],
+    );
+    addTearDown(container.dispose);
+    final subscription = container.listen(reminderStatusProvider, (_, _) {});
+    addTearDown(subscription.close);
+    expect(
+      await container.read(reminderStatusProvider.future),
+      ReminderStatus.waitingForLoans,
+    );
+    expect(service.pending, [day2]);
+    expect(service.replacements, isEmpty);
 
-      // An explicit signed-out snapshot, unlike loading, clears the device.
-      session.add(null);
-      await Future<void>.delayed(Duration.zero);
-      await container.pump();
-      expect(
-        await container.read(reminderStatusProvider.future),
-        ReminderStatus.off,
-      );
-      expect(service.pending, isEmpty);
-      expect(service.owner, isNull);
-    },
-  );
+    // An explicit signed-out snapshot, unlike loading, clears the device.
+    session.add(null);
+    await Future<void>.delayed(Duration.zero);
+    await container.pump();
+    expect(
+      await container.read(reminderStatusProvider.future),
+      ReminderStatus.off,
+    );
+    expect(service.pending, isEmpty);
+    expect(service.owner, isNull);
+  });
 
   test('platform scheduling failure is reported as unavailable', () async {
     final service = _FakeReminders()..failScheduling = true;
