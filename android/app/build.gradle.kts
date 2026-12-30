@@ -1,8 +1,25 @@
+import java.util.Properties
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val productionApplicationId = providers.gradleProperty("peerLendProductionApplicationId")
+    .orElse("com.peerlend.app").get()
+require(productionApplicationId != "com.example.peer_lend") {
+    "Production and development application IDs must be distinct."
+}
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties = Properties().apply {
+    if (keyPropertiesFile.isFile) keyPropertiesFile.inputStream().use(::load)
+}
+val signingFields = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val hasProductionSigning = signingFields.all { !keyProperties.getProperty(it).isNullOrBlank() } &&
+    rootProject.file(keyProperties.getProperty("storeFile", "")).isFile &&
+    !keyProperties.getProperty("keyAlias", "").equals("androiddebugkey", ignoreCase = true)
 
 android {
     namespace = "com.example.peer_lend"
@@ -15,27 +32,70 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.peer_lend"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    signingConfigs {
+        if (hasProductionSigning) {
+            create("production") {
+                storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
         }
     }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("development") {
+            dimension = "environment"
+            applicationId = "com.example.peer_lend"
+            manifestPlaceholders["appLabel"] = "PeerLend (Dev)"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        create("production") {
+            dimension = "environment"
+            applicationId = productionApplicationId
+            manifestPlaceholders["appLabel"] = "PeerLend"
+            if (hasProductionSigning) signingConfig = signingConfigs.getByName("production")
+        }
+    }
+    // The release build type must not override the flavour's signing config.
+    buildTypes {
+        release {
+            signingConfig = null
+        }
+    }
+}
+
+// Do not silently fall back to a debug-signed or unsigned production release.
+val requireProductionConfiguration = tasks.register("requireProductionConfiguration") {
+    doLast {
+        check(hasProductionSigning) {
+            "Production signing requires android/key.properties and the release keystore."
+        }
+        val defines = providers.gradleProperty("dart-defines").orNull.orEmpty()
+            .split(",").filter { it.isNotEmpty() }.map {
+                String(Base64.getDecoder().decode(it), Charsets.UTF_8)
+            }.associate { it.substringBefore("=") to it.substringAfter("=", "") }
+        check(defines["PEERLEND_FIREBASE_PROJECT_ID"] == "peerlend-project" &&
+            !defines["PEERLEND_FIREBASE_API_KEY"].isNullOrBlank() &&
+            !defines["PEERLEND_FIREBASE_APP_ID"].isNullOrBlank() &&
+            !defines["PEERLEND_FIREBASE_SENDER_ID"].isNullOrBlank()) {
+            "Build production with tool/build_production_android.sh and the registered Android client JSON."
+        }
+    }
+}
+tasks.matching {
+    it.name in setOf("assembleProductionRelease", "bundleProductionRelease",
+        "packageProductionRelease", "packageProductionReleaseBundle", "validateSigningProductionRelease")
+}.configureEach {
+    dependsOn(requireProductionConfiguration)
 }
 
 kotlin {

@@ -74,6 +74,66 @@ python3 -m http.server --bind 127.0.0.1 --directory build/web 8082
 
 Open `http://127.0.0.1:8082` in Chrome. If you run the emulator tests below, use `FIRESTORE_EMULATOR_HOST=127.0.0.1:28782` there too.
 
+## Android development and production
+
+Development uses the existing app ID `com.example.peer_lend` and local Firebase
+emulators. Start Auth, Firestore and the Node server as above, then run:
+
+```sh
+flutter run --flavor development
+flutter build apk --flavor development --debug
+```
+
+The `production` flavour uses the shared `peerlend-project` Firebase Auth and
+Cloud Firestore and the team's `https://peerlend-api.onrender.com` API. It never
+selects emulators, and Android rejects cleartext HTTP in this flavour.
+
+1. Confirm the production application ID with the Firebase project owner. The
+   proposed ID is `com.peerlend.app`; if a different production ID is already
+   registered, set `ORG_GRADLE_PROJECT_peerLendProductionApplicationId` to that
+   ID when building. Register or select the exact Android client in
+   `peerlend-project`, then download its `google-services.json`. Enable email
+   and password Auth and verify the team's published Firestore rules. Do not
+   use web app Firebase options or the server's Admin service account.
+2. Set up the group's intended release keystore using Flutter's [Android
+   signing guide](https://docs.flutter.dev/deployment/android#sign-the-app).
+   Keep the keystore and `android/key.properties` local and backed up securely.
+   `key.properties` must specify `storeFile` (absolute path or relative to
+   `android/`), `storePassword`, `keyAlias` and `keyPassword`. Never commit them.
+3. With Flutter 3.47.7, Python 3 and the Android SDK installed, build from the
+   repository root. The helper reads only the matching Android client options,
+   generates a temporary Dart configuration and invokes the signed release
+   build. Keep the downloaded JSON outside the repository.
+
+```sh
+flutter pub get --enforce-lockfile
+bash tool/build_production_android.sh /absolute/path/to/google-services.json
+```
+
+The expected artifact is `build/app/outputs/flutter-apk/app-production-release.apk`.
+Production builds are rejected without the signing configuration and client
+options. The app fails closed if its Firebase project or API configuration is
+invalid. CI intentionally builds only the development debug APK; do not upload
+that as the production release.
+
+Before distribution, verify the package on the Android SDK toolchain:
+
+```sh
+APK=build/app/outputs/flutter-apk/app-production-release.apk
+apkanalyzer apk summary "$APK"
+apkanalyzer manifest permissions "$APK"
+apkanalyzer manifest debuggable "$APK"
+apksigner verify --print-certs "$APK"
+```
+
+Check the chosen production application ID, INTERNET permission, non-debuggable
+status and the intended release certificate fingerprint. Install the exact
+signed APK on a physical device away from the development host, with fictional
+accounts and the group's approval for cloud fixture writes. Check the complete
+lending flow, including confirmation by the other participant, and the offline
+read-only and consent/refusal paths. Record the tested SHA and APK hash. A
+successful API or emulator test is not a substitute for this phone test.
+
 ## Demo walkthrough
 
 1. Choose **Create an account** and register two fictional accounts with different emails and passwords of at least eight characters. As the lender, open **Offers → Create offer**, enter 1,000 ETB at 12% annual interest over three months, then select **Preview repayment**. The app should show a total of 1,030 ETB. Publish the offer and edit it while it is available.
@@ -95,6 +155,27 @@ Run the emulator suite against an isolated demo instance. The suite loads the re
 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm --prefix server run test:emulators
 ```
 
+
+### Private receipt camera (Android)
+
+Record a repayment, tap **Capture receipt**, and grant camera access or decline.
+A private typed note is always available. The optional private receipt is
+associated with the returned repayment ID only after the repayment succeeds;
+the separate shared repayment note remains visible to both participants.
+Reopen Loan Detail to view or delete the private attachment as the recorder.
+Leaving an unsaved form discards the draft. Signing out clears private receipts
+for that account. Camera is not available in the web development build, where
+the private typed note is session-only. Never use identifying receipt photos.
+See [PRIVACY.md](PRIVACY.md) and the physical-device checklist below.
+
+- On the production Android APK, capture a fictional receipt, save and reopen
+  the loan. Restart the app while still signed in and check the same attachment.
+- Delete a receipt; repeat with cancellation, denial and permanent denial.
+- Sign out; sign in to another fictional account; verify no prior receipt,
+  then sign back into the original account and verify cleanup.
+- Record the actual device, APK revision, permission outcomes and sign-out
+  evidence in the release notes. Widget tests use a fake camera, not real hardware.
+
 ## Features and scope
 
 PeerLend is an educational app for tracking fictional peer-to-peer loan agreements, not a real-money service. It supports two participants, agreed terms, repayment records and deterministic simple-interest previews.
@@ -105,7 +186,7 @@ PeerLend is an educational app for tracking fictional peer-to-peer loan agreemen
 | S2–S4 | Publish offer, preview terms, request, lender approval, borrower confirmation | `integration_test/lending_journey_test.dart`, hosted workflow verified Dec 29. |
 | S5 | Record and confirm repayments; dated cached balances and repayment history offline | `LOCAL_PERSISTENCE.md`, [PR #9](https://github.com/123nol/peer_lend/pull/9). Writes require network access. |
 | S6 | In-app due dates and optional per-account reminders | Android-only local reminder implementation in this candidate: one generic, inexact 09:00 local alarm per future unpaid due day. Permission denial/unavailability leaves due dates in-app; reopen after reboot to reconcile. Tests added; device delivery and acceptance are pending. |
-| S7 | Optional mock camera receipt | Current merged baseline has a demo control; actual camera and permission handling require separate implementation and device acceptance. |
+| S7 | Optional private Android camera receipt | The app keeps the receipt on the device. Widget tests use a fake camera, and device acceptance is pending. |
 | S8 | Optional educational AI explanation with consent and deterministic fallback | [PR #15](https://github.com/123nol/peer_lend/pull/15), `AI_FEATURE.md`. Hosted provider success remains unverified. |
 
 ## Architecture
@@ -132,7 +213,7 @@ flowchart TD
     Read -->|Account-scoped snapshot on transport outage| Local
 ```
 
-Development uses local Auth/Firestore emulators and a local REST service. The hosted service uses HTTPS and checks Firebase credentials. The Android production wiring is tracked in [PR #16](https://github.com/123nol/peer_lend/pull/16); a signed production installation is a separate acceptance test. No server credential or AI provider key belongs in Flutter.
+Development uses local Auth/Firestore emulators and a local REST service. The hosted service uses HTTPS and checks Firebase credentials. [PR #16](https://github.com/123nol/peer_lend/pull/16) adds the production Android configuration. Signed production installation and device checks remain pending. No server credential or AI provider key belongs in Flutter.
 
 ## Evidence and user testing
 

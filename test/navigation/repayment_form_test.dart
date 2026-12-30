@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:peer_lend/core/router/app_router.dart';
 import 'package:peer_lend/features/auth/presentation/auth_controller.dart';
 import 'package:peer_lend/features/repayments/domain/repayment.dart';
+import 'package:peer_lend/features/repayments/domain/private_receipt.dart';
+import 'package:peer_lend/features/repayments/presentation/private_receipt_providers.dart';
 import 'package:peer_lend/features/repayments/domain/repayment_commands.dart';
 import 'package:peer_lend/features/repayments/presentation/repayment_commands_provider.dart';
 import 'package:peer_lend/features/repayments/presentation/repayment_controller.dart';
@@ -18,13 +21,18 @@ void main() {
   final date = find.widgetWithText(TextFormField, 'Payment date');
   final note = find.widgetWithText(
     TextFormField,
+    'Shared repayment note (optional)',
+  );
+  final attach = find.text('Capture receipt');
+  final privateNote = find.widgetWithText(
+    TextFormField,
     'Private receipt note (optional)',
   );
-  final attach = find.text('Attach sample receipt');
 
   Future<ProviderContainer> open(
     WidgetTester tester, {
     RepaymentCommands? commands,
+    ReceiptCamera? camera,
     String email = 'abel@demo.test',
     String initialRoute = route,
   }) async {
@@ -34,6 +42,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(
       overrides: [
+        receiptCameraProvider.overrideWithValue(
+          camera ?? _FakeCamera(CaptureStatus.captured),
+        ),
         if (commands != null)
           repaymentCommandsProvider.overrideWithValue(commands),
       ],
@@ -79,6 +90,9 @@ void main() {
     await tester.enterText(note, 'Sample repayment');
     await tester.pump();
     if (attachReceipt) {
+      await tester.ensureVisible(privateNote);
+      await tester.enterText(privateNote, 'Private evidence');
+      await tester.pump();
       await tester.ensureVisible(attach);
       await tester.tap(attach);
       await tester.pumpAndSettle();
@@ -90,7 +104,7 @@ void main() {
   ) async {
     final container = await open(tester);
     await fill(tester);
-    expect(find.text('SAMPLE RECEIPT · FICTIONAL'), findsOneWidget);
+    expect(find.text('Photo attached to this draft.'), findsOneWidget);
 
     final save = find.text('Save repayment record');
     await tester.ensureVisible(save);
@@ -105,7 +119,26 @@ void main() {
     expect(item.amountMinor, 1234);
     expect(item.recordedAt, DateTime(2025, 1, 1));
     expect(item.note, 'Sample repayment');
-    expect(item.hasDemoReceipt, isTrue);
+    expect(item.hasDemoReceipt, isFalse);
+    final uid = container.read(authProvider)!.id;
+    final saved = await container
+        .read(receiptVaultProvider)
+        .sessionFor(uid)!
+        .read(item.loanId, item.id);
+    expect(saved?.note, 'Private evidence');
+    expect(saved?.photo, isNotNull);
+    expect(find.text('Private evidence'), findsOneWidget);
+    final delete = find.text('Delete private receipt');
+    await tester.ensureVisible(delete);
+    await tester.tap(delete);
+    await tester.pumpAndSettle();
+    expect(
+      await container
+          .read(receiptVaultProvider)
+          .sessionFor(uid)!
+          .read(item.loanId, item.id),
+      isNull,
+    );
     expect(item.status, ConfirmationStatus.pending);
     expect(find.text('Every step, in view.'), findsOneWidget);
   });
@@ -115,7 +148,7 @@ void main() {
   ) async {
     final commands = _PendingCommands();
     final container = await open(tester, commands: commands);
-    await fill(tester, attachReceipt: false);
+    await fill(tester);
 
     final save = find.text('Save repayment record');
     await tester.ensureVisible(save);
@@ -126,6 +159,11 @@ void main() {
     );
     expect(saving.onPressed, isNull);
     expect(commands.operationIds, hasLength(1));
+    expect(commands.recordedNotes, ['Sample repayment']);
+    final receiptSession = container
+        .read(receiptVaultProvider)
+        .sessionFor(container.read(authProvider)!.id)!;
+    expect(await receiptSession.read('loan-demo', 'recorded-payment'), isNull);
     expect(container.read(repaymentsProvider).single.id, 'repayment-demo');
 
     commands.pending.completeError(
@@ -135,6 +173,8 @@ void main() {
     expect(find.text('Could not reach the repayment service.'), findsOneWidget);
     expect(find.text('12.34'), findsOneWidget);
     expect(find.text('Sample repayment'), findsOneWidget);
+    expect(find.text('Private evidence'), findsOneWidget);
+    expect(find.text('Photo attached to this draft.'), findsOneWidget);
     expect(container.read(repaymentsProvider).single.id, 'repayment-demo');
 
     commands.pending = Completer<void>();
@@ -147,6 +187,10 @@ void main() {
     ]);
     commands.pending.complete();
     await tester.pumpAndSettle();
+    final saved = await receiptSession.read('loan-demo', 'recorded-payment');
+    expect(saved?.note, 'Private evidence');
+    expect(saved?.photo, isNotNull);
+    expect(commands.recordedNotes, ['Sample repayment', 'Sample repayment']);
     expect(find.text('Every step, in view.'), findsOneWidget);
     expect(container.read(repaymentsProvider).single.id, 'repayment-demo');
   });
@@ -187,6 +231,45 @@ void main() {
     );
   });
 
+  // Generated with ChatGPT; team review pending.
+  for (final entry in {
+    CaptureStatus.denied: 'Camera permission denied.',
+    CaptureStatus.permanentlyDenied: 'Camera permission is disabled.',
+    CaptureStatus.unavailable: 'No available camera.',
+    CaptureStatus.cancelled: 'Capture cancelled.',
+    CaptureStatus.failed: 'Could not capture the receipt.',
+  }.entries) {
+    testWidgets('camera ${entry.key.name} keeps private typed note usable', (
+      tester,
+    ) async {
+      final container = await open(tester, camera: _FakeCamera(entry.key));
+      await fill(tester);
+      expect(find.textContaining(entry.value), findsOneWidget);
+      expect(find.text('Private evidence'), findsOneWidget);
+      expect(find.text('Remove photo'), findsNothing);
+      expect(
+        find.text('Open camera settings'),
+        entry.key == CaptureStatus.permanentlyDenied
+            ? findsOneWidget
+            : findsNothing,
+      );
+      final save = find.text('Save repayment record');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      final item = container
+          .read(repaymentsProvider)
+          .singleWhere((r) => r.id != 'repayment-demo');
+      expect(item.note, 'Sample repayment');
+      final private = await container
+          .read(receiptVaultProvider)
+          .sessionFor(container.read(authProvider)!.id)!
+          .read(item.loanId, item.id);
+      expect(private?.note, 'Private evidence');
+      expect(private?.photo, isNull);
+    });
+  }
+
   testWidgets('leaving the form discards the unsaved draft', (tester) async {
     final container = await open(tester);
     await fill(tester);
@@ -199,7 +282,8 @@ void main() {
     expect(find.text('12.34'), findsNothing);
     expect(find.text('2025-01-01'), findsNothing);
     expect(find.text('Sample repayment'), findsNothing);
-    expect(find.text('SAMPLE RECEIPT · FICTIONAL'), findsNothing);
+    expect(find.text('Photo attached to this draft.'), findsNothing);
+    expect(find.text('Private evidence'), findsNothing);
     expect(
       tester
           .state<FormFieldState<String>>(
@@ -215,19 +299,22 @@ void main() {
 class _PendingCommands implements RepaymentCommands {
   Completer<void> pending = Completer<void>();
   final operationIds = <String>[];
+  final recordedNotes = <String>[];
   final confirmations = <(String, String)>[];
 
   @override
-  Future<void> record({
+  Future<String> record({
     required String loanId,
     required String instalmentId,
     required int amountMinor,
     required String paymentDate,
     required String operationId,
     required String note,
-  }) {
+  }) async {
     operationIds.add(operationId);
-    return pending.future;
+    recordedNotes.add(note);
+    await pending.future;
+    return 'recorded-payment';
   }
 
   @override
@@ -235,4 +322,22 @@ class _PendingCommands implements RepaymentCommands {
     confirmations.add((loanId, repaymentId));
     return pending.future;
   }
+}
+
+class _FakeCamera implements ReceiptCamera {
+  const _FakeCamera(this.status);
+  final CaptureStatus status;
+
+  @override
+  Future<ReceiptCapture> capture() async => ReceiptCapture(
+    status,
+    photo: status == CaptureStatus.captured
+        ? base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=',
+          )
+        : null,
+  );
+
+  @override
+  Future<bool> openPermissionSettings() async => true;
 }

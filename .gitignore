@@ -50,3 +50,6 @@ app.*.map.json
 # Drift web binaries downloaded using the README setup commands.
 /web/sqlite3.wasm
 /web/drift_worker.dart.js
+
+# Local Android client configuration (do not commit team config or signing material).
+**/google-services.json
