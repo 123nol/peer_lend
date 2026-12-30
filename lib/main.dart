@@ -19,16 +19,16 @@ import 'features/auth/presentation/auth_controller.dart';
 import 'features/loans/data/local/loan_cache_providers.dart';
 import 'features/loans/data/local/open_loan_cache.dart';
 import 'features/settings/data/local_preferences_repository.dart';
+import 'features/repayments/data/receipts/receipt_platform.dart';
+import 'features/repayments/presentation/private_receipt_providers.dart';
 import 'features/settings/presentation/preferences_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   final AppConfiguration config;
   try {
-    config = AppConfiguration.resolve(
-      flavor: appFlavor,
-      isAndroid: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
-    );
+    config = AppConfiguration.resolve(flavor: appFlavor, isAndroid: isAndroid);
   } on FormatException catch (error) {
     runApp(
       MaterialApp(
@@ -80,6 +80,7 @@ Future<void> main() async {
     );
   }
 
+  await discardLostCameraData(isAndroid: isAndroid);
   final repository = FirebaseAuthRepository(auth);
   final reads = FirestoreLendingReads(firestore);
   final storage = await SharedPreferences.getInstance();
@@ -88,6 +89,12 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(repository),
+        receiptStoreProvider.overrideWithValue(
+          createReceiptStore(isAndroid: isAndroid),
+        ),
+        receiptCameraProvider.overrideWithValue(
+          createReceiptCamera(isAndroid: isAndroid),
+        ),
         remoteLendingReadsProvider.overrideWithValue(reads),
         peerLendApiUriProvider.overrideWithValue(baseUri),
         authenticatedApiProvider.overrideWith((ref) {
@@ -121,6 +128,7 @@ class PeerLendApp extends ConsumerWidget {
   const PeerLendApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(receiptSessionLifecycleProvider);
     ref.listen(authProvider.select((user) => user?.id), (previous, uid) {
       if (uid != null && previous != uid) {
         ref.read(loanCacheSessionsProvider).open(uid);

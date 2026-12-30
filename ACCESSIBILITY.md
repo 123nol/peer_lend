@@ -9,3 +9,11 @@ This first pass covers sign-in and Loan Detail in Chrome and Flutter widget test
 | Main navigation | Large text and small layout | Flutter tests cover enlarged text on a small phone, bottom navigation, and the wide-screen navigation rail. | Run the course 200% font-size check on Android. |
 
 The automated layout test verifies that the tested small screen has no layout exceptions. It does not measure contrast, minimum touch-target size, or spoken order.
+
+
+## Optional receipt camera device check
+
+The receipt UI has text labels for capture, remove, permission settings and
+delete, semantic photo labels and a live-region status for permission outcomes.
+Verify TalkBack, 200% text, and 360/900 px layout on the intended Android device.
+Do not mark the real-device audit complete until it has actually been performed.

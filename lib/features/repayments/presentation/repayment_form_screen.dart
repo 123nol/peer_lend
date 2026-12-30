@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import '../../../core/providers/lending_providers.dart';
 import '../../../core/widgets/service_feedback.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/repayment_commands.dart';
+import '../domain/private_receipt.dart';
+import 'private_receipt_providers.dart';
 import 'repayment_commands_provider.dart';
 import 'repayment_controller.dart';
 import 'repayment_draft_controller.dart';
@@ -18,6 +22,54 @@ class RepaymentFormScreen extends ConsumerStatefulWidget {
 class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
   final _form = GlobalKey<FormState>();
   bool _saving = false;
+  bool _capturing = false;
+  Uint8List? _receiptPhoto;
+  String _privateReceiptNote = '';
+  CaptureStatus? _captureStatus;
+
+  // Generated with ChatGPT; team review pending.
+  // The result is valid only for this account/draft.
+  Future<void> _capture() async {
+    if (_saving || _capturing) return;
+    final uid = ref.read(authProvider)?.id;
+    if (uid == null) return;
+    final session = ref.read(receiptVaultProvider).sessionFor(uid);
+    if (session == null) return;
+    final camera = ref.read(receiptCameraProvider);
+    setState(() => _capturing = true);
+    try {
+      final result = await camera.capture();
+      if (!mounted || !session.active || ref.read(authProvider)?.id != uid) {
+        return;
+      }
+      setState(() {
+        _captureStatus = result.status;
+        if (result.status == CaptureStatus.captured && result.photo != null) {
+          _receiptPhoto = result.photo;
+        }
+      });
+    } on Exception {
+      if (mounted && session.active) {
+        setState(() => _captureStatus = CaptureStatus.failed);
+      }
+    } finally {
+      if (mounted) setState(() => _capturing = false);
+    }
+  }
+
+  String? get _cameraMessage => switch (_captureStatus) {
+    CaptureStatus.captured => 'Photo attached to this draft.',
+    CaptureStatus.denied =>
+      'Camera permission denied. Retry or use the private typed note.',
+    CaptureStatus.permanentlyDenied => 'Camera permission is disabled. Open app settings or use the private typed note.',
+    CaptureStatus.unavailable =>
+      'No available camera. Use the private typed note.',
+    CaptureStatus.cancelled =>
+      'Capture cancelled. You can retry or use the private typed note.',
+    CaptureStatus.failed =>
+      'Could not capture the receipt. Retry or use the private typed note.',
+    null => null,
+  };
   final _operationIds =
       <
         ({
@@ -34,6 +86,7 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
   Future<void> _save(String loanId) async {
     final read = ref.read(visibleLoanBookProvider);
     if (_saving ||
+        _capturing ||
         read.hasError ||
         read.value?.isStale != false ||
         !_form.currentState!.validate()) {
@@ -46,11 +99,18 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
     if (instalmentId == null || amount == null || date == null) return;
 
     final userId = ref.read(authProvider)?.id;
+    if (userId == null) return;
+    final receiptSession = ref.read(receiptVaultProvider).sessionFor(userId);
+    final receipt = PrivateReceipt(
+      note: _privateReceiptNote.trim(),
+      photo: _receiptPhoto,
+    );
     setState(() => _saving = true);
     try {
       final commands = ref.read(repaymentCommandsProvider);
+      final String repaymentId;
       if (commands == null) {
-        ref
+        repaymentId = ref
             .read(repaymentsProvider.notifier)
             .record(
               loanId: loanId,
@@ -58,7 +118,6 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
               amountMinor: amount,
               date: date,
               note: current.note,
-              hasDemoReceipt: current.hasDemoReceipt,
             );
       } else {
         final submission = (
@@ -69,7 +128,7 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
           date: current.paymentDate,
           note: current.note.trim(),
         );
-        await commands.record(
+        repaymentId = await commands.record(
           loanId: loanId,
           instalmentId: instalmentId,
           amountMinor: amount,
@@ -79,8 +138,28 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
         );
       }
       if (!mounted || ref.read(authProvider)?.id != userId) return;
+      // The server acknowledgment supplies the actual repayment ID.
+      // A local storage failure must not turn a recorded repayment into a retry.
+      var receiptSaved = receipt.isEmpty;
+      if (!receipt.isEmpty && receiptSession != null) {
+        try {
+          receiptSaved = await receiptSession.save(
+            loanId,
+            repaymentId,
+            receipt,
+          );
+        } on Exception {
+          receiptSaved = false;
+        }
+      }
+      if (!mounted || ref.read(authProvider)?.id != userId) return;
       ref.read(refreshLoansProvider)();
-      notify(context, 'Repayment recorded. Awaiting confirmation.');
+      notify(
+        context,
+        receiptSaved
+            ? 'Repayment recorded. Awaiting confirmation.'
+            : 'Repayment recorded, but the private receipt could not be saved.',
+      );
       context.go('/loans/$loanId');
     } on RepaymentCommandFailure catch (error) {
       if (mounted) notify(context, error.message);
@@ -101,6 +180,16 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
   @override
   Widget build(BuildContext context) {
     final read = ref.watch(visibleLoanBookProvider);
+    final uid = ref.watch(authProvider.select((user) => user?.id));
+    ref.listen(authProvider.select((user) => user?.id), (old, next) {
+      if (old != next) {
+        setState(() {
+          _receiptPhoto = null;
+          _privateReceiptNote = '';
+          _captureStatus = null;
+        });
+      }
+    });
     final back = '/loans/${widget.loanId}';
     if (read.hasError || !read.hasValue) {
       return PageBody(
@@ -132,7 +221,6 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
     final provider = repaymentDraftProvider(widget.loanId);
     final draft = ref.watch(provider);
     final controller = ref.read(provider.notifier);
-    final usingService = ref.watch(repaymentCommandsProvider) != null;
     final repayments = snapshot.repayments;
     final available = loan.instalments
         .where(
@@ -223,62 +311,87 @@ class _RepaymentFormScreenState extends ConsumerState<RepaymentFormScreen> {
                     maxLines: 3,
                     maxLength: 300,
                     decoration: const InputDecoration(
+                      labelText: 'Shared repayment note (optional)',
+                      helperText: 'Visible to both participants.',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const SectionTitle('Private receipt'),
+                  const Text(
+                    'Use a fictional receipt. Only this account on this device can view it. '
+                    'It is not sent to the other participant, server, or AI and is cleared on sign-out. '
+                    'Camera and persistent receipts are supported on Android; other platforms keep notes for this session only.',
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: ValueKey(uid),
+                    enabled: !_saving,
+                    initialValue: _privateReceiptNote,
+                    onChanged: (value) => _privateReceiptNote = value,
+                    maxLength: 300,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
                       labelText: 'Private receipt note (optional)',
                       alignLabelWithHint: true,
                     ),
                   ),
-                  if (!usingService) ...[
-                    const SizedBox(height: 12),
-                    const SectionTitle('Receipt camera'),
-                    const Text(
-                      'Camera preview is simulated for Milestone 1. You can attach a sample receipt or keep a typed note. No photo is captured or saved.',
+                  if (_receiptPhoto != null)
+                    Image.memory(
+                      _receiptPhoto!,
+                      semanticLabel: 'Private receipt photo preview',
+                      height: 160,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) =>
+                          const Text('Photo preview unavailable'),
                     ),
-                    const SizedBox(height: 12),
-                    if (draft.hasDemoReceipt)
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        color: const Color(0xFFF1F4EA),
-                        child: const Column(
-                          children: [
-                            Icon(Icons.receipt_long_outlined, size: 40),
-                            SizedBox(height: 8),
-                            Text('SAMPLE RECEIPT · FICTIONAL'),
-                            Text('For classroom demonstration only'),
-                          ],
+                  if (_cameraMessage != null)
+                    Semantics(liveRegion: true, child: Text(_cameraMessage!)),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _saving || _capturing ? null : _capture,
+                        icon: const Icon(Icons.camera_alt_outlined),
+                        label: Text(
+                          _capturing ? 'Opening camera…' : 'Capture receipt',
                         ),
                       ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: _saving
-                              ? null
-                              : controller.toggleDemoReceipt,
-                          icon: Icon(
-                            draft.hasDemoReceipt
-                                ? Icons.delete_outline
-                                : Icons.camera_alt_outlined,
-                          ),
-                          label: Text(
-                            draft.hasDemoReceipt
-                                ? 'Remove sample receipt'
-                                : 'Attach sample receipt',
-                          ),
-                        ),
+                      if (_receiptPhoto != null)
                         TextButton(
-                          onPressed: () => notify(
-                            context,
-                            'Camera access denied (simulation). Use the typed note instead.',
-                          ),
-                          child: const Text('Simulate permission denial'),
+                          onPressed: _saving || _capturing
+                              ? null
+                              : () => setState(() {
+                                  _receiptPhoto = null;
+                                  _captureStatus = null;
+                                }),
+                          child: const Text('Remove photo'),
                         ),
-                      ],
-                    ),
-                  ],
+                      if (_captureStatus == CaptureStatus.permanentlyDenied)
+                        TextButton(
+                          onPressed: _saving || _capturing
+                              ? null
+                              : () async {
+                                  final opened = await ref
+                                      .read(receiptCameraProvider)
+                                      .openPermissionSettings();
+                                  if (!opened && context.mounted) {
+                                    notify(
+                                      context,
+                                      'Could not open settings. Use the private typed note.',
+                                    );
+                                  }
+                                },
+                          child: const Text('Open camera settings'),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 24),
                   FilledButton(
-                    onPressed: _saving ? null : () => _save(loan.id),
+                    onPressed: _saving || _capturing
+                        ? null
+                        : () => _save(loan.id),
                     child: Text(_saving ? 'Saving…' : 'Save repayment record'),
                   ),
                 ],

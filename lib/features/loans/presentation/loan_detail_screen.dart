@@ -5,6 +5,7 @@ import '../../offers/presentation/offer_widgets.dart';
 import '../../repayments/domain/repayment.dart';
 import '../../repayments/domain/repayment_commands.dart';
 import '../../repayments/presentation/repayment_commands_provider.dart';
+import '../../repayments/presentation/private_receipt_view.dart';
 import '../../repayments/presentation/repayment_controller.dart';
 import 'cached_loan_view.dart';
 
@@ -194,6 +195,15 @@ class _LoanDetailScreenState extends ConsumerState<LoanDetailScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(repayment.note),
+                          ),
+                        if (user != null && repayment.recordedBy == user.id)
+                          PrivateReceiptView(
+                            key: ValueKey((user.id, repayment.id)),
+                            receiptKey: (
+                              uid: user.id,
+                              loanId: repayment.loanId,
+                              repaymentId: repayment.id,
+                            ),
                           ),
                         if (repayment.hasDemoReceipt)
                           const Padding(

@@ -31,7 +31,7 @@ class RepaymentsController extends Notifier<List<Repayment>> {
   int _nextId = 1;
   @override
   List<Repayment> build() => ref.read(repaymentRepositoryProvider).getAll();
-  void record({
+  String record({
     required String loanId,
     required String instalmentId,
     required int amountMinor,
@@ -62,9 +62,10 @@ class RepaymentsController extends Notifier<List<Repayment>> {
     if (date.isBefore(DateTime(2000)) || date.isAfter(DateTime.now())) {
       throw ArgumentError('Use a date between 2000 and today.');
     }
+    final id = 'repayment-${_nextId++}';
     _save(
       Repayment(
-        id: 'repayment-${_nextId++}',
+        id: id,
         loanId: loanId,
         instalmentId: instalmentId,
         amountMinor: amountMinor,
@@ -74,6 +75,7 @@ class RepaymentsController extends Notifier<List<Repayment>> {
         hasDemoReceipt: hasDemoReceipt,
       ),
     );
+    return id;
   }
 
   void confirm(String id) {

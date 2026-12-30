@@ -154,3 +154,24 @@ Run the emulator suite against an isolated demo instance. The suite loads the re
 ```sh
 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm --prefix server run test:emulators
 ```
+
+
+### Private receipt camera (Android)
+
+Record a repayment, tap **Capture receipt**, and grant camera access or decline.
+A private typed note is always available. The optional private receipt is
+associated with the returned repayment ID only after the repayment succeeds;
+the separate shared repayment note remains visible to both participants.
+Reopen Loan Detail to view or delete the private attachment as the recorder.
+Leaving an unsaved form discards the draft. Signing out clears private receipts
+for that account. Camera is not available in the web development build, where
+the private typed note is session-only. Never use identifying receipt photos.
+See [PRIVACY.md](PRIVACY.md) and the physical-device checklist below.
+
+- On the production Android APK, capture a fictional receipt, save and reopen
+  the loan. Restart the app while still signed in and check the same attachment.
+- Delete a receipt; repeat with cancellation, denial and permanent denial.
+- Sign out; sign in to another fictional account; verify no prior receipt,
+  then sign back into the original account and verify cleanup.
+- Record the actual device, APK revision, permission outcomes and sign-out
+  evidence in the release notes. Widget tests use a fake camera, not real hardware.

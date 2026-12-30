@@ -1,5 +1,5 @@
 abstract interface class RepaymentCommands {
-  Future<void> record({
+  Future<String> record({
     required String loanId,
     required String instalmentId,
     required int amountMinor,
