@@ -89,7 +89,7 @@ signing, physical-device acceptance and the final tag remain to be verified.
 
 ## Integrated implementation and evidence
 
-The merged code baseline is [`3604664`](https://github.com/123nol/peer_lend/commit/360466412cccb61cad4e5b77c9807f5e972e6533). S1–S5 lending and account-scoped offline reads, S6 local inexact reminders, S7 private optional receipt capture, and S8 consent-gated explanation interface/fallback are integrated. S8 real hosted AI success is still not established: the 30 December authenticated retest got 503 with consent enabled. Reminder delivery and device acceptance for the selected release build are tracked in the release checklist. No final tag or signed release attachment was verified at 23:35 EAT. See [RELEASE](RELEASE.md), [ACCESSIBILITY](ACCESSIBILITY.md), [USER_TEST](USER_TEST.md), [AI_FEATURE](AI_FEATURE.md) and [PRIVACY](PRIVACY.md).
+The merged code baseline is [`3604664`](https://github.com/123nol/peer_lend/commit/360466412cccb61cad4e5b77c9807f5e972e6533). S1–S5 lending and account-scoped offline reads, S6 local inexact reminders, S7 private optional receipt capture, and S8 consent-gated explanation interface/fallback are integrated. S8 real hosted AI success is still not established: the 30 December authenticated retest got 503 with consent enabled. Reminder delivery and device acceptance for the selected release build are tracked in the release checklist. A signed production APK from `3604664` was reported built and transferred; see its recorded digest and builder-reported metadata in [RELEASE.md](RELEASE.md#signed-production-build-and-post-merge-checks-3031-december). Final tag and attachment remain unverified. See [RELEASE](RELEASE.md), [ACCESSIBILITY](ACCESSIBILITY.md), [USER_TEST](USER_TEST.md), [AI_FEATURE](AI_FEATURE.md) and [PRIVACY](PRIVACY.md).
 
 ### Physical Android smoke test on the earlier signed candidate
 
@@ -102,9 +102,9 @@ On 30 December, Nolawi tested `cf447ff` on a ZTE Blade V50 Design running Androi
 | Nolawi Assefa | [#12 adapter tests](https://github.com/123nol/peer_lend/pull/12), [#13 CI/integration](https://github.com/123nol/peer_lend/pull/13), [#14 accessibility](https://github.com/123nol/peer_lend/pull/14) | [#15 review comment](https://github.com/123nol/peer_lend/pull/15#issuecomment-8180724191); [#17 approval](https://github.com/123nol/peer_lend/pull/17#pullrequestreview-6558960592) |
 | Yonas Ayele | [#15 hosted API & explanation](https://github.com/123nol/peer_lend/pull/15) | [#12 approval](https://github.com/123nol/peer_lend/pull/12#pullrequestreview-6477524879); [#13 review](https://github.com/123nol/peer_lend/pull/13#pullrequestreview-6520776811) |
 | Sitotaw Ashagre | [#16 production Android & receipt camera](https://github.com/123nol/peer_lend/pull/16) | No review submission on another final-stage PR was verified in #12–#17; add genuine evidence if separately performed. |
-| Yonatan Getachew | [#17 repayment reminders & evidence](https://github.com/123nol/peer_lend/pull/17) | [#16 approval](https://github.com/123nol/peer_lend/pull/16#pullrequestreview-6565242621); [#15 hosted verification comment](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429) |
+| Yonatan Getachew | [#17 repayment reminders & evidence](https://github.com/123nol/peer_lend/pull/17), [#18 verification documentation](https://github.com/123nol/peer_lend/pull/18) | [#16 approval](https://github.com/123nol/peer_lend/pull/16#pullrequestreview-6565242621); [#15 hosted verification comment](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429) |
 
-[PR #18](https://github.com/123nol/peer_lend/pull/18) is an additional documentation-only PR, not counted as merged at the time of this record. Review and authorship attribution follows recorded GitHub evidence; a planned reviewer is not counted as a review. Each member should confirm their actual AI-use description in [AI_USAGE.md](AI_USAGE.md), including generated code retained, changes and verification. No new personal signature or declaration is claimed here.
+[PR #18](https://github.com/123nol/peer_lend/pull/18) is a documentation-only PR merged in [`9385266`](https://github.com/123nol/peer_lend/commit/9385266d49e9a4dd71129580327bcdb7a434873e). Review and authorship attribution follows recorded GitHub evidence; a planned reviewer is not counted as a review. Each member should confirm their actual AI-use description in [AI_USAGE.md](AI_USAGE.md), including generated code retained, changes and verification. No new personal signature or declaration is claimed here.
 
 ## Exact baseline checks
 
@@ -124,6 +124,8 @@ $ bash tool/check_line_coverage.sh
 The CI command uses locked dependencies and excludes golden tests on the runner; do not misrepresent this excerpt as a separate unrestricted local `flutter test --coverage` run. All five Android configuration helper tests passed; Chrome browser integration passed the S1–S5 story flow. Node API and Firestore rules job 163526730465 passed 26 Node tests and three emulator tests; development Android debug APK job 163528342084 passed. The only CI APK artifact is [development-debug](https://github.com/123nol/peer_lend/actions/runs/52826978676/artifacts/18272199621); not the signed release. Signed build evidence and final-tag workflow must be verified against the chosen release revision.
 
 The fresh hosted public and consent retest is recorded in [AI_FEATURE.md](AI_FEATURE.md): public HTTP 200/200/400/401; authenticated consent-off 403 and consent-on 503. Separately the previous Dec 29 [real backend smoke](https://github.com/123nol/peer_lend/pull/15#issuecomment-8182799429) verified fictional account authorization, offer, request, confirmation and an unrelated user 403. These are backend tests, not human usability or Android acceptance.
+
+[Post-merge main CI 52839077547](https://github.com/123nol/peer_lend/actions/runs/52839077547) on `9385266d49e9a4dd71129580327bcdb7a434873e` passed all three jobs: clean analyzer (10.5 s), 119 Flutter tests, 86.9% handwritten coverage (2,208/2,542), five Android configuration helper tests, browser integration S1–S5, 26 Node tests, three Firestore emulator tests and the development debug APK build. PR #18 changed documentation only; the signed application source remains `3604664`. The CI APK is not the signed production artifact.
 
 ## Provisional rubric self-score (before final device evidence/tag)
 
@@ -145,7 +147,7 @@ The fresh hosted public and consent retest is recorded in [AI_FEATURE.md](AI_FEA
 
 ## Open acceptance gates
 
-- Obtain the exact signed production APK's digest, certificate, application ID and source commit; record actual installation, icon/splash and real device outcomes. Do not use development-debug as the release artifact.
+- Verify the reported signed APK's digest, certificate, application ID and source commit against the release attachment; record actual installation, icon/splash and real device outcomes. Do not use development-debug as the release artifact.
 - Record the three-task consenting-user session and two observed problems with fixes and retests in USER_TEST. The README screenshots document the team's earlier Android smoke test.
 - Record real accessibility and reminder scheduling/cancellation observations, with natural reminder delivery pending unless genuinely observed on the exact build.
 - Resolve/retest the live AI 503; record the actual outcome along with sanitized deployment information.
