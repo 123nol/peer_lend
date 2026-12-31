@@ -66,3 +66,19 @@ Nolawi Assefa tested Sitotaw's signed Android test APK for `cf447ff` on a ZTE Bl
 | Capture, save and receipt visibility | The borrower attached a fictional receipt photo and saved a 343.00 ETB repayment. Loan Detail displayed the saved private attachment. The lender's view showed the same pending amount and the confirmation control. The photo and note were absent from the lender's view. Nolawi reported successful deletion of the private receipt. | [Draft photo](docs/evidence/android-cf447ff/receipt-draft.jpg), [saved receipt](docs/evidence/android-cf447ff/saved-private-receipt.jpg), and [lender's view](docs/evidence/android-cf447ff/counterparty-repayment.jpg). Deletion is from the tester report. |
 
 Repeat this smoke test and the reminder checks with the signed APK built from the selected merged release revision. The repayment screenshots show a pending payment. A confirmed repayment and balance change need separate evidence.
+
+## Post-submission release attachment verification — 31 December 2026 (EAT)
+
+The immutable [`final` tag](https://github.com/123nol/peer_lend/tree/final) resolves to `18e46f06e0b035ec96f2422f5806c7e06bc0b642`. GitHub's [final release](https://github.com/123nol/peer_lend/releases/tag/final) was published at 00:52:32 EAT on 31 December; this records publication time, not an instructor decision about acceptance. The attached `PeerLend-production-3604664.apk` was independently downloaded and inspected with Android SDK build-tools 37.0.0, rather than relying solely on the builder's report. The [comparison](https://github.com/123nol/peer_lend/compare/3604664...18e46f0) shows documentation and smoke-test images only between the reported application source and the tag. This is traceable source/build evidence, not a byte-for-byte reproducible build or physical installation.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Published asset identity | **Pass** | 63,770,066 bytes; SHA-256 `2027222baa973aa00f4cf2164c58cc644251b63948d47d9be782ca36851ea64c` equals GitHub asset digest and prior builder report. |
+| APK signature | **Pass** | `apksigner verify --verbose --print-certs` verifies v2 with one RSA-3072 signer, CN=PeerLend Release, O=PeerLend Team; SHA-256 certificate `c13f1f111a6e4d0e70b9e141cf087a5df6557e99eaa7f9869a8a93164cfba39c` matches the earlier report. |
+| App identity and release manifest | **Pass** | `com.peerlend.app`, PeerLend, version 0.1.0 (1), min SDK 24, target SDK 36, arm64/armv7/x86_64; no debuggable flag, backup and cleartext disabled, INTERNET/CAMERA/POST_NOTIFICATIONS declared. |
+| Launcher and splash resources | **Partial** | Binary has a launcher icon (default Flutter mark); the tagged source has the default launch theme/background, not a bespoke branded splash. Actual installed launcher/splash appearance: **Not run**. |
+| Exact tagged CI | **Pass** | [Final-tag push run 52847457702](https://github.com/123nol/peer_lend/actions/runs/52847457702), all three jobs green at `18e46f0`. The Actions APK is development debug, not the attached production binary. |
+| Installation, launch, repayment confirmation and receipt cleanup on rebuilt APK | **Not run** | Earlier `cf447ff` walkthrough remains separate. Await tester/device/build observations for the attached binary. |
+| Offline restart, reminder scheduling/delivery/cancellation, TalkBack and Android 200% text | **Not run** | Await actual device observations. Widget/fixture checks and source inspection cannot establish native behavior. |
+
+See [APK verification output](docs/evidence/post-submission-2026-12-31/release-attachment.txt). No new signed APK was built, installed or distributed as part of these checks. The `m1`, `m2` and `final` tag references were not modified. Any follow-up source changes require a separately identified build before claiming device acceptance.

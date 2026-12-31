@@ -24,4 +24,18 @@ void main() {
     await storage.reload();
     expect(reopened.get('lender').aiConsent, isFalse);
   });
+  test(
+    'malformed persisted preferences fail closed without granting consent',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'peer_lend.preferences.v1.demo.borrower': 'malformed',
+        'peer_lend.preferences.v1.demo.other': 4,
+      });
+      final repository = LocalPreferencesRepository(
+        await SharedPreferences.getInstance(),
+      );
+      expect(repository.get('borrower'), const Preferences());
+      expect(repository.get('other').aiConsent, isTrue);
+    },
+  );
 }

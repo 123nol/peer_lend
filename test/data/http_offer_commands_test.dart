@@ -62,4 +62,36 @@ void main() {
       });
     },
   );
+  test('a stale offer revision reports conflict rather than success', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/offers/offer-1/edit');
+      return http.Response('{"error":"stale_version"}', 409);
+    });
+    addTearDown(client.close);
+    final commands = HttpOfferCommands(
+      AuthenticatedApi(
+        client,
+        Uri.parse('http://127.0.0.1:8081'),
+        () async => 'test-token',
+      ),
+    );
+    const terms = LoanTerms(
+      principalMinor: 10000,
+      annualRateBps: 200,
+      termMonths: 3,
+    );
+    const offer = Offer(
+      id: 'offer-1',
+      lenderId: 'sara',
+      lenderName: 'Sara',
+      terms: terms,
+      version: 2,
+    );
+    await expectLater(
+      commands.save(terms, operationId: 'unused', existing: offer),
+      throwsA(
+        isA<ApiFailure>().having((failure) => failure.status, 'status', 409),
+      ),
+    );
+  });
 }

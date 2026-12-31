@@ -62,6 +62,8 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: 20),
               DropdownButtonFormField<DemoMode>(
                 key: ValueKey(mode),
+                isExpanded: true,
+                itemHeight: null,
                 initialValue: mode,
                 decoration: const InputDecoration(labelText: 'Demo data state'),
                 items: [
@@ -84,13 +86,13 @@ class SettingsScreen extends ConsumerWidget {
         if (persistent)
           const Panel(
             child: Text(
-              'This classroom build uses Firebase Auth for account access and Firestore for lending records. Loan history is cached on this device. Signing out clears your loan cache. No money moves and no photo is stored.',
+              'This classroom build uses Firebase Auth for account access and Firestore for lending records. Loan history is cached on this device. Optional private receipt notes and Android camera photos stay on this device, not in Firestore or AI requests. Signing out clears the account loan cache and private receipts and cancels reminders. No money moves.',
             ),
           )
         else
           const Panel(
             child: Text(
-              'Reminder and AI preferences are saved on this device for each account. Demo records are held in memory. No money moves and no receipt photo is saved.',
+              'Reminder and AI preferences are saved on this device for each account. Demo records are held in memory. No money moves. Private receipt evidence is not uploaded.',
             ),
           ),
         const SizedBox(height: 24),

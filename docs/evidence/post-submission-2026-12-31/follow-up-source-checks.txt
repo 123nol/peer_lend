@@ -1,0 +1,172 @@
+31 December 2026 EAT; Flutter 3.47.7 / Dart 3.13.5. Compared working source tree with GitHub commit 7cabca4f1f81322276a1720b82dc2ab77ca8a67c.
+
+$ flutter pub get --offline --enforce-lockfile
+Resolving dependencies...
+Downloading packages...
+  meta 1.18.3 (1.19.0 available)
+  process 5.0.5 (5.0.6 available)
+  vector_math 2.4.0 (2.4.3 available)
+  webdriver 3.1.0 (3.2.0 available)
+Got dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+
+$ flutter analyze --fatal-infos --no-pub
+Analyzing audit...
+No issues found! (ran in 9.9s)
+
+$ flutter test --no-pub --coverage --reporter expanded
+00:00 +0: loading test/core/config/app_configuration_test.dart
+00:00 +0: test/core/config/app_configuration_test.dart: development Android uses only emulator options
+00:00 +1: test/core/config/app_configuration_test.dart: web stays on emulator by default
+00:00 +2: test/core/config/app_configuration_test.dart: production uses registered Android Firebase and exact HTTPS API
+00:00 +3: test/core/config/app_configuration_test.dart: production never accepts insecure or unrelated endpoints
+00:00 +4: test/core/config/app_configuration_test.dart: production refuses missing or mismatched client registration
+00:00 +5: test/providers/request_loan_workflow_test.dart: lender approval and borrower confirmation create exactly one loan
+00:00 +6: test/providers/repayment_reminders_test.dart: plans future unpaid due days only; deduplicates and scopes to account
+00:00 +7: test/providers/repayment_reminders_test.dart: UTC midnight dates retain their calendar components
+00:00 +8: test/providers/repayment_reminders_test.dart: reconciles changed due dates, dedupes and cancels on disable
+00:00 +9: test/providers/repayment_reminders_test.dart: permission is requested explicitly; denial preserves in-app fallback
+00:00 +10: test/providers/repayment_reminders_test.dart: sign-out cancels and a late refresh cannot restore old alarms
+00:00 +11: test/providers/repayment_reminders_test.dart: unavailable data does not overwrite an established schedule
+00:00 +12: test/providers/repayment_reminders_test.dart: fresh coordinator preserves a same-account schedule while offline
+00:00 +13: test/providers/repayment_reminders_test.dart: fresh coordinator never adopts a different or unknown schedule
+00:00 +14: test/providers/repayment_reminders_test.dart: session restoration loading is not a confirmed sign-out
+00:00 +15: test/providers/repayment_reminders_test.dart: platform scheduling failure is reported as unavailable
+00:00 +16: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +17: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +18: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +19: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +20: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +21: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +22: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +23: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +24: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +25: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +26: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +27: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:01 +28: test/repayment_preview_test.dart: Preview repayment sends the terms and shows the total
+00:02 +29: test/widget_test.dart: app starts at the demo sign-in screen
+00:02 +30: test/repayment_preview_test.dart: a timed out preview can be retried with the same terms
+00:02 +31: test/widget_test.dart: quick demo sign-in and sign-out update the route
+00:03 +32: test/widget_test.dart: quick demo sign-in and sign-out update the route
+00:03 +33: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:03 +34: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:04 +35: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:04 +36: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:04 +37: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:04 +38: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:04 +39: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:04 +40: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:05 +41: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:05 +42: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:05 +43: test/navigation/repayment_form_test.dart: draft values reach the in-memory repayment record
+00:05 +44: test/widget_test.dart: signed-in users can browse, publish, and edit offers
+00:05 +45: test/widget_test.dart: signed-in users can browse, publish, and edit offers
+00:05 +46: test/navigation/remote_lending_states_test.dart: Home distinguishes unavailable requests from an empty list
+00:05 +47: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:05 +48: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:05 +49: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:06 +50: test/navigation/repayment_form_test.dart: a failed write preserves draft and retries the same operation
+00:06 +51: test/navigation/repayment_form_test.dart: confirmation failure leaves the repayment pending
+00:06 +52: test/navigation/repayment_form_test.dart: camera denied keeps private typed note usable
+00:07 +53: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:07 +54: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +55: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +56: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +57: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +58: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +59: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +60: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +61: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:08 +62: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:09 +63: test/navigation/app_navigation_test.dart: every proposed screen is reachable on a phone
+00:09 +64: test/navigation/repayment_form_test.dart: camera failed keeps private typed note usable
+00:09 +65: test/navigation/repayment_form_test.dart: camera failed keeps private typed note usable
+00:09 +66: test/navigation/app_navigation_test.dart: bottom navigation, offer detail and back work by tapping
+00:09 +67: test/accessibility/week14_audit_test.dart: /loans/loan-demo/repayments/new — iOS touch targets
+00:09 +68: test/navigation/repayment_form_test.dart: leaving the form discards the unsaved draft
+00:09 +69: test/navigation/repayment_form_test.dart: leaving the form discards the unsaved draft
+00:09 +70: test/navigation/repayment_form_test.dart: leaving the form discards the unsaved draft
+00:09 +71: test/accessibility/week14_audit_test.dart: /loans/loan-demo/repayments/new — text contrast
+00:10 +72: test/navigation/app_navigation_test.dart: deep link survives sign-in and logout protects records
+00:10 +73: test/accessibility/week14_audit_test.dart: offers at 200% allow browsing and opening the correct offer
+00:10 +74: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:10 +75: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:10 +76: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:10 +77: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:10 +78: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +79: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +80: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +81: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +82: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +83: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +84: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +85: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +86: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:11 +87: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +88: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +89: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +90: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +91: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +92: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +93: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +94: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +95: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:12 +96: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 1.0 text scale
+00:13 +97: test/data/private_receipt_test.dart: private receipt persists locally, scopes each account, and can be deleted
+00:13 +98: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +99: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +100: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +101: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +102: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +103: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +104: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +105: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 1.0 text scale
+00:13 +106: test/data/firestore_lending_reads_test.dart: FirestoreLendingReads loads scoped loans and maps their repayment history
+00:13 +107: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:13 +108: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:13 +109: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:13 +110: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:13 +111: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:13 +112: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:14 +113: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:14 +114: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:14 +115: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:14 +116: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 360.0 dp, 2.0 text scale
+00:14 +117: test/data/http_repayment_preview_repository_test.dart: HttpRepaymentPreviewRepository times out after eight seconds without a response
+00:14 +118: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 2.0 text scale
+00:14 +119: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 2.0 text scale
+00:14 +120: test/accessibility/final_route_audit_test.dart: auth routes fit at 360.0 dp, 2.0 text scale
+00:14 +121: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:15 +122: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:15 +123: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:15 +124: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:15 +125: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:15 +126: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:15 +127: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:15 +128: test/accessibility/final_route_audit_test.dart: signed-in routes fit at 900.0 dp, 1.0 text scale
+00:16 +129: test/widgets/privacy_settings_test.dart: Firebase settings accurately disclose local receipt storage
+00:16 +130: test/widgets/privacy_settings_test.dart: Firebase settings accurately disclose local receipt storage
+00:16 +131: test/data/explanation_test.dart: consent gates requests, AI attribution, retry and local fallback
+00:17 +132: test/widgets/reminder_settings_test.dart: permission denial is shown without losing the preference
+00:17 +133: test/widgets/reminder_settings_test.dart: permission denial is shown without losing the preference
+00:17 +134: test/accessibility/final_route_audit_test.dart: auth routes fit at 900.0 dp, 2.0 text scale
+00:18 +135: All tests passed!
+
+$ bash tool/check_line_coverage.sh
+2237 of 2556 handwritten lines covered (87.5%)
+
+S1–S8 host fixture substitute (temporary test copy, binding swapped; removed afterwards):
+00:00 +0: loading test/_followup_story_host_test.dart
+00:00 +0: S1 signs in, corrects a credential error, and signs out
+00:01 +1: S2 validates and publishes a lender offer
+00:02 +2: S3 browses terms and requests an offer as the borrower
+00:02 +3: S4 opens the loan only after both participants agree
+00:03 +4: S5 reduces the balance when the other participant confirms
+00:05 +5: S6 denied reminder permission keeps due dates available
+00:05 +6: S7 saves private receipt for recorder and clears it at sign-out
+00:06 +7: S8 consent gates AI and failure leaves deterministic schedule
+00:07 +8: All tests passed!
+
+Real browser compilation and server startup succeeded in isolated checkout; Chrome headless/ChromeDriver failed to start session under sandbox socket EPERM. Await hosted PR CI, not a browser pass.

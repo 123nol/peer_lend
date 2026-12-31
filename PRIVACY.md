@@ -73,3 +73,7 @@ are requested. Non-Android builds have a session-only private receipt note;
 camera capture is Android-only. The system camera UI and device behavior must
 be checked on the signed Android build. Use fictional receipts rather than
 identifying photographs.
+
+## Post-submission UI disclosure reconciliation — 31 December 2026 (EAT)
+
+The tagged Settings screen incorrectly said "no photo is stored" for Firebase-backed accounts, despite the Android private receipt implementation described above. The follow-up corrects the in-app text to disclose local private receipt notes/photos, no transfer to Firestore or AI requests, and account-scoped sign-out cleanup. A [regression widget test](test/widgets/privacy_settings_test.dart) fails against the original text and passes with the corrected copy. This is a source/UI wording correction, not a change to storage or network behavior, and is not present in the originally attached APK. Provider retention and a team-managed support email remain unverified checklist items; no new guarantee or address is asserted.
